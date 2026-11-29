@@ -1,5 +1,5 @@
 // Lets the app open without internet. Always tries the newest version first (network first, cache as fallback).
-const CACHE = 'hours-v14';
+const CACHE = 'hours-v15';
 const SHELL = [
   './',
   './index.html',
@@ -37,6 +37,7 @@ const SHELL = [
   './js/core/time.js',
   './js/entities/absence.js',
   './js/entities/audit.js',
+  './js/entities/holiday.js',
   './js/entities/joinCode.js',
   './js/entities/look.js',
   './js/entities/netsuiteConfig.js',
@@ -72,6 +73,7 @@ const SHELL = [
   './js/services/statsService.js',
   './js/views/adminView.js',
   './js/views/appView.js',
+  './js/views/holidayView.js',
   './js/views/monthView.js',
   './js/views/partials.js',
   './js/views/sheets/businessSheets.js',

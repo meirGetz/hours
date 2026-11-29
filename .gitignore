@@ -1,0 +1,8 @@
+# Firestore security rules are published from the Firebase console, not from git
+firestore.rules
+# Test output
+tests/logs/
+tests/screenshots/
+__pycache__/
+node_modules/
+.DS_Store

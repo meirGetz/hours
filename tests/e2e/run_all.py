@@ -26,7 +26,11 @@ def serve():
     def log_message(self, *a): pass
   http.server.ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(Quiet, directory=ROOT)).serve_forever()
 
+RECORD = os.environ.get('RECORD', '').split(',')   # RECORD=admin,ns → accept the current output as the new expectation
 def check(name, actual, expected=None):
+  if expected is None and name in RECORD:
+    EXPECTED[name] = actual
+    json.dump(EXPECTED, open(os.path.join(HERE, 'expected.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
   exp = EXPECTED.get(name) if expected is None else expected
   ok = actual == exp
   log(f'{"PASS" if ok else "FAIL"} {name}')
@@ -97,6 +101,19 @@ async def main_flow(p):
   await pg.click('#lkTheme [data-v="dark"]'); await pg.wait_for_timeout(200); await pg.click('#lkX')
   await pg.click('#tabbar button:nth-child(1)'); await shot(pg, '03_today_dark')
   await pg.click('#tabAdmin'); await pg.wait_for_timeout(800); await shot(pg, '04_admin'); check('admin', await text(pg, 'aBody'))
+  check('presence', await text(pg, 'aPresence'))
+  dots = await pg.evaluate("[...document.querySelectorAll('#aPresence .prow')].map(r => r.querySelector('.pname').textContent + ':' + (r.querySelector('.dot.in') ? 'in' : 'out'))")
+  check('presence dots', dots, ['מאיר:in', 'דנה:out'])
+  # live update: Dana clocks in from another device -> her dot turns green without refreshing
+  await pg.evaluate("""(async () => { const m = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    const p = 'businesses/b1/users/u2/data/m-2026-11'; const d = JSON.parse(JSON.stringify(window.__db.get(p)));
+    d.days['2026-11-29'] = {s: [{i: '14:00', o: null}], a: null, n: ''}; await m.setDoc({type: 'doc', path: p}, d); })()""")
+  await pg.wait_for_timeout(500)
+  dots = await pg.evaluate("[...document.querySelectorAll('#aPresence .prow')].map(r => r.querySelector('.pname').textContent + ':' + (r.querySelector('.dot.in') ? 'in' : 'out'))")
+  check('presence live update', dots, ['דנה:in', 'מאיר:in'])
+  await shot(pg, '04b_admin_presence')
+  await pg.evaluate("document.querySelectorAll('#aBody details.days').forEach(d => d.open = true)")
+  await shot(pg, '04c_admin_open')
   await pg.click('#aOrg'); await pg.wait_for_timeout(300); check('org', await text(pg, 'sheet'))
   await pg.click('#sheet [data-apr="u3"]'); await pg.select_option('select[data-mgr="u3"]', 'u2'); await pg.click('#orgSave'); await pg.wait_for_timeout(300)
   await pg.click('#aNs'); await pg.wait_for_timeout(500); check('ns', await text(pg, 'sheet')); await pg.click('#nsX')
@@ -106,7 +123,7 @@ async def main_flow(p):
   await pg.click('#aClose'); await pg.click('#bizBtn'); await pg.wait_for_timeout(200); check('biz', await text(pg, 'sheet')); await pg.click('#bzX')
   await pg.click('#ownerBtn'); await pg.wait_for_timeout(500); check('owner', await text(pg, 'sheet')); await pg.click('#owX')
   writes = [f"{w['op']} {re.sub(r'auto[0-9]{4}', 'AUTO', w['path'])}" for w in await pg.evaluate('window.__writes')]
-  check('__writes', writes)
+  check('__writes', [w for w in writes if 'u2/data/m-2026-11' not in w])   # minus the simulated write from 'another device'
   await dump_app_logs(pg, 'main flow'); await b.close()
 
 async def project_picker(p):

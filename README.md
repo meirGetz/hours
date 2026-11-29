@@ -64,6 +64,16 @@ Wage and leave balances are never stored.
 Off by default (no cost in regular use). Open the app with `?debug=1` to turn them on for this device, `?debug=0` to turn off.
 Only the last 200 entries are kept in memory. In the browser console: `hoursLogs()` to read, `hoursLogs.download()` to save a file.
 
+## Holidays and weather preview
+
+Holidays are computed on the device from the Hebrew calendar (no network). From 17:00 the app shows the day that starts at sunset;
+Hanukkah lights the candles of each evening. To preview any combination, open the app with:
+
+```
+?holiday=hanukkah:3&scene=rain&night=1      (holiday: rosh, kippur, sukkot, hanukkah:N, tubishvat, purim, pesach,
+?holiday=none&scene=snow                     shoah, zikaron, atzmaut, lag, yerushalayim, shavuot, tishabeav)
+```
+
 ## Tests
 
 ```bash

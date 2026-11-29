@@ -41,3 +41,13 @@ test('settings never contain wage or leave balances', () => {
   tlog('settings', 'fixSettings', s);
   assert.equal(s.std, 8.5); assert.equal(s.wage, undefined); assert.equal(s.leave, undefined);
 });
+
+import { wxScene } from '../../js/entities/weatherScene.js';
+test('weather: measured rain overrides a fog / cloud code', () => {
+  assert.equal(wxScene(45, true), 'fog');
+  assert.equal(wxScene(45, true, {rain: true}), 'rain');
+  assert.equal(wxScene(3, false, {rain: true}), 'rain');
+  assert.equal(wxScene(95, true, {rain: true}), 'storm');
+  assert.equal(wxScene(2, false), 'night');
+  assert.equal(wxScene(3, true, {snow: true}), 'snow');
+});
