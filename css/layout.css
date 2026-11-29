@@ -1,0 +1,41 @@
+/* ===== Layout: header, tabs, panes, overlays ===== */
+header{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 12px;gap:8px}
+header h1{font-size:20px;margin:0;font-weight:800}
+.hright{display:flex;align-items:center;gap:8px}
+#sync{font-size:12px;color:var(--mute)}
+
+/* Tabs */
+.pane{display:none}
+.pane.on{display:block;animation:paneIn .28s ease-out}
+.pane.on.back{animation-name:paneInBack}
+@keyframes paneIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes paneInBack{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:center;gap:0;
+  background:color-mix(in srgb, var(--card) 78%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;max-width:140px;border:none;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 0;font-family:inherit}
+.tabbar button.on{color:var(--in);font-weight:700}
+
+/* Bottom sheet */
+.overlay{position:fixed;inset:0;background:rgba(20,24,33,.45);display:none;align-items:flex-end;justify-content:center;z-index:27}
+.overlay.show{display:flex}
+:root[data-theme=dark] .overlay{background:rgba(0,0,0,.6)}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px 22px;max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 12px;font-size:18px}
+.sheet h4{margin:18px 0 4px;font-size:15px}
+
+/* Full-screen admin view */
+.admin{position:fixed;inset:0;background:var(--bg);z-index:25;overflow:auto;display:none;padding:14px}
+.admin.show{display:block}
+.admin .inner{max-width:900px;margin:0 auto}
+
+/* Login / join / waiting screen */
+.login{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:30;padding:24px;text-align:center}
+.login.show{display:flex}
+.lbox{max-width:360px}
+.lbox h2{margin:6px 0 8px;font-size:24px}
+.lbox p{color:var(--mute);line-height:1.6;margin:0 0 20px}
+.lbox .btn{width:100%;padding:14px;font-size:17px}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+.toast.show{opacity:1}

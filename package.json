@@ -1,0 +1,10 @@
+{
+  "name": "hours",
+  "private": true,
+  "type": "module",
+  "description": "Work-hours clock-in/out PWA (Firebase + GitHub Pages)",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "python3 tests/e2e/run_all.py"
+  }
+}

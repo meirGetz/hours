@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { monthStats, usedDays } from '../../js/services/statsService.js';
+import { payBreakdown, sickPositions, sickFactor } from '../../js/services/payrollService.js';
+import { csvSafe, excelCsv } from '../../js/services/csvService.js';
+import { nsCsv, nsEmp, allOptions } from '../../js/services/netsuiteService.js';
+import { monthText, parseMessage, fullBackupText } from '../../js/services/messageService.js';
+import { userRows, sumRows, dayMatch } from '../../js/services/reportService.js';
+import { normalizeNsCfg } from '../../js/entities/netsuiteConfig.js';
+import { computeAncestors, treeOrder } from '../../js/entities/orgTree.js';
+import { normCode, CODE_ABC } from '../../js/entities/joinCode.js';
+import { tlog, S } from './helpers.mjs';
+
+const months = {'2026-11': {days: {
+  '2026-11-22': {s: [{i: '08:00', o: '17:00'}], a: null, n: ''},
+  '2026-11-23': {s: [{i: '08:00', o: '12:00', c: 'ACME Ltd', t: 'Support'}, {i: '12:30', o: '17:00'}], a: null, n: 'x'},
+  '2026-11-24': {s: [], a: {t: 'child', p: 1}, n: '', f: true},
+  '2026-11-25': {s: [], a: {t: 'sick', p: 1}, n: ''},
+  '2026-11-26': {s: [{i: '08:00', o: '19:00'}], a: null, n: '', r: true},
+  '2026-11-27': {s: [{i: '10:00', o: '12:00'}], a: null, n: ''},
+  '2026-11-20': {s: [{i: '08:00', o: '12:30'}], a: {t: 'vac', p: 0.5}, n: ''}
+}}};
+const user = {uid: 'u1abcdefgh', name: 'מאיר', email: 'm@x.com', months, settings: {...S, nsUser: {name: '100 Meir', customer: '', task: ''}}};
+const ns = normalizeNsCfg({map: {work: {customer: 'BIZ', task: 'Std'}, child: {customer: 'BIZ', task: 'Child'}, sick: {customer: 'BIZ', task: 'Sick'}, vac: {customer: 'BIZ', task: 'Vac'}}, options: [{customer: 'ACME Ltd', task: 'Support'}]});
+
+test('month statistics', () => {
+  const st = monthStats(months, S, '2026-11');
+  tlog('stats', 'monthStats', st);
+  assert.equal(st.worked, 5);
+  assert.equal(st.a.child, 1); assert.equal(st.a.vac, 0.5);
+  assert.equal(usedDays(months, 'sick', '2026-11-01', '2026-11-30'), 2);   // child counts as sick
+  assert.equal(usedDays(months, 'vac', '2026-11-01', '2026-11-30'), 0.5);
+});
+test('sick pay by law: day 1 unpaid, days 2-3 half, then full', () => {
+  const pos = sickPositions(months);
+  assert.deepEqual([pos['2026-11-24'], pos['2026-11-25']], [1, 2]);
+  assert.deepEqual([1, 2, 3, 4].map(sickFactor), [0, 0.5, 0.5, 1]);
+  const b = payBreakdown(months, S, '2026-11-01', '2026-11-30', 'law');
+  tlog('payroll', 'breakdown', b);
+  assert.equal(b.sick0, 540); assert.equal(b.sick50, 540);
+  assert.equal(b.ot125, 120); assert.equal(b.ot150, 30);   // Thursday 11h vs 8.5h standard
+  assert.equal(b.weekend, 390);   // Friday 27th (2h) + Friday 20th (4.5h)
+});
+test('CSV cells cannot run Excel formulas', () => {
+  for(const v of ['=1+1', '+cmd', '-2+3+cmd', '@SUM(A1)', '  =x']) assert.ok(csvSafe(v).startsWith("'"), v);
+  for(const v of ['-0:15', '8.50', '+1:30']) assert.equal(csvSafe(v), v);
+  const csv = excelCsv(userRows(user, '2026-11-01', '2026-11-30', 'all'));
+  tlog('csv', 'excel lines', csv.split('\r\n').length);
+  assert.equal(csv.split('\r\n').length, 8);
+});
+test('NetSuite CSV groups sessions by project and maps absences', () => {
+  const {csv, count, warn} = nsCsv(ns, userRows(user, '2026-11-01', '2026-11-30', 'all'));
+  tlog('netsuite', 'csv', {count, warn});
+  assert.ok(csv.includes('"ACME Ltd","Support"'));
+  assert.ok(csv.includes('"BIZ","Child"'));
+  assert.ok(csv.includes('"T","Actual Time"'));   // reserve duty
+  assert.equal(nsEmp(ns, user).nsName, '100 Meir');
+  assert.equal(allOptions(ns, user.settings).length, 2);
+  assert.deepEqual(warn, []);   // everything is mapped
+});
+test('WhatsApp report round-trips through restore', () => {
+  const txt = monthText(months, S, '2026-11', {leave: true});
+  tlog('message', 'month text', txt.split('\n').length);
+  const back = parseMessage(txt);
+  for(const dk of Object.keys(months['2026-11'].days)){
+    const a = months['2026-11'].days[dk], b = back.months['2026-11'].days[dk];
+    assert.deepEqual(b.s.map(s => [s.i, s.o]), a.s.map(s => [s.i, s.o]), dk);
+    assert.deepEqual(b.a, a.a, dk);
+  }
+  assert.deepEqual(parseMessage(fullBackupText(months, {...S, std: 8})).settings.std, 8);
+});
+test('report filters and sums', () => {
+  const rows = userRows(user, '2026-11-01', '2026-11-30', 'sick');
+  assert.equal(rows.length, 1);
+  assert.ok(dayMatch('short', '2026-11-20', months['2026-11'].days['2026-11-20'], S) === false);
+  const r = sumRows(userRows(user, '2026-11-01', '2026-11-30', 'all'));
+  assert.equal(r.days, 5);
+});
+test('org tree: ancestors, loops and order', () => {
+  const team = [{uid: 'a', name: 'א'}, {uid: 'b', name: 'ב'}, {uid: 'c', name: 'ג'}];
+  const mgr = {a: '', b: 'a', c: 'b'};
+  assert.deepEqual(computeAncestors(team, id => mgr[id]).c, ['b', 'a']);
+  assert.deepEqual(treeOrder(team, id => mgr[id]).map(x => x.u.uid + x.depth), ['a0', 'b1', 'c2']);
+  assert.throws(() => computeAncestors(team, id => ({a: 'c', b: 'a', c: 'b'})[id]), /לולאה/);
+});
+test('join codes use an unambiguous alphabet', () => {
+  assert.equal(CODE_ABC.length, 32);
+  assert.ok(!/[O0I1]/.test(CODE_ABC));
+  assert.equal(normCode(' abcd-efgh-jklm '), 'ABCDEFGHJKLM');
+});
