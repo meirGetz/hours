@@ -3,12 +3,13 @@ import { state } from '../core/state.js';
 import { $ } from '../core/dom.js';
 import { downloadFile } from '../core/files.js';
 import { esc, fmt, fmtD } from '../core/format.js';
-import { todayKey, monthOf, monthTitle, monthEnd, dkToDisplay } from '../core/time.js';
+import { todayKey, monthOf, monthTitle, monthEnd, dkToDisplay, shiftMonth } from '../core/time.js';
 import { userRows, sumRows } from '../services/reportService.js';
 import { usedDays, absParts } from '../services/statsService.js';
 import { excelCsv, csvFile } from '../services/csvService.js';
-import { loadTeam } from '../infrastructure/repositories/teamRepository.js';
-import { summaryCard, memberBadges, dayRowsCard } from '../views/adminView.js';
+import { summaryCard, memberBadges, employeeSection, presenceCard, setPresenceOpen } from '../views/adminView.js';
+import { presenceList } from '../services/presenceService.js';
+import { loadTeam, watchMonths } from '../infrastructure/repositories/teamRepository.js';
 import { waUrl } from '../views/sheets/exportSheets.js';
 import { go } from '../routes/router.js';
 
@@ -54,17 +55,39 @@ export function renderAdmin(){
   if(pending.length) h += `<button class="btn" id="aPend" style="width:100%;margin-bottom:10px;background:#fff3d6;border-color:#f0d89a;color:#8a5a00">⏳ ${pending.length} ממתינים לאישור – לחץ לאישור ושיבוץ</button>`;
   if(!state.team.length) h += '<div class="card note" style="text-align:center">עדיין אין משתמשים</div>';
   if(sel.length > 1) h += summaryCard(`כל העובדים (${sel.length})`, sumRows(rows), '', 'all');
+  // One section per employee: summary + that employee's days (open when only one employee is shown)
   sel.forEach(u => {
     const used = `🏖️ חופש ${fmtD(usedDays(u.months, 'vac', y + '-01-01', today))} · 🤒 מחלה ${fmtD(usedDays(u.months, 'sick', y + '-01-01', today))}`;
-    h += summaryCard(`${esc(u.name)}${memberBadges(u, state.team, state.uid)} <span class="note ltr">${esc(u.email)}</span>`, sumRows(rows.filter(r => r.u === u)), `<br>נוצלו מתחילת ${y} – ${used}`);
+    const mine = rows.filter(r => r.u === u);
+    h += employeeSection(u.uid, summaryCard(`${esc(u.name)}${memberBadges(u, state.team, state.uid)} <span class="note ltr">${esc(u.email)}</span>`, sumRows(mine), `<br>נוצלו מתחילת ${y} – ${used}`), mine, sel.length === 1);
   });
-  h += dayRowsCard(rows);
   const body = $('aBody');
+  const wasOpen = new Set([...body.querySelectorAll('details.days[open]')].map(d => d.dataset.uid));
   body.innerHTML = h;
+  body.querySelectorAll('details.days').forEach(d => { if(wasOpen.has(d.dataset.uid)) d.open = true; });
   if($('aPend')) $('aPend').onclick = () => go('org');
   body.querySelectorAll('[data-hist]').forEach(b => b.onclick = () => { const [u2, d2] = b.dataset.hist.split('|'); go('history', u2, d2, (state.team.find(x => x.uid === u2) || {}).name); });
   body.querySelectorAll('[data-att]').forEach(b => b.onclick = () => { const [u2, d2] = b.dataset.att.split('|'); go('attachment', u2, d2); });
 }
+
+/* ---- present now: live listeners on the current and previous month of every member ---- */
+let stopLive = null, liveTimer = null;
+export function renderPresence(){
+  const box = $('aPresence');
+  box.innerHTML = presenceCard(presenceList(state.team.filter(inTeam)));
+  box.querySelector('details').ontoggle = e => setPresenceOpen(e.target.open);   // keep it folded across live updates
+}
+function startLive(){
+  stopLive && stopLive();
+  const mk = monthOf(todayKey()), prev = shiftMonth(mk, -1);
+  stopLive = watchMonths(state.team.map(u => u.uid), [mk, prev], (uid, m, month) => {
+    const u = state.team.find(x => x.uid === uid); if(!u) return;
+    if(Object.keys(month.days).length) u.months[m] = month; else delete u.months[m];
+    renderPresence();
+  });
+  clearInterval(liveTimer); liveTimer = setInterval(renderPresence, 60000);   // minutes at work
+}
+function stopLiveUpdates(){ stopLive && stopLive(); stopLive = null; clearInterval(liveTimer); }
 
 export async function openAdmin(refresh){
   $('adminView').classList.add('show');
@@ -73,7 +96,7 @@ export async function openAdmin(refresh){
       $('aBody').innerHTML = '<div class="note" style="text-align:center;padding:24px">טוען נתונים…</div>';
       state.team = await loadTeam(state.isSuper, state.uid);
     }
-    fillFilters(); renderAdmin();
+    fillFilters(); renderAdmin(); renderPresence(); startLive();
   }catch(e){ $('aBody').innerHTML = `<div class="card note" style="text-align:center">אין הרשאה או שגיאה בטעינה (${esc(e.code || e.message)})</div>`; }
 }
 
@@ -95,13 +118,13 @@ export function showAdminControls(){
   $('aRole').textContent = (state.bizName ? state.bizName + ' · ' : '') +
     (state.isSuper ? 'אדמין העסק – רואה את כל העובדים בעסק' : state.isManager ? 'מנהל – רואה רק את העובדים שתחתיך' : '');
 }
-export function hideAdmin(){ $('tabAdmin').style.display = 'none'; $('adminView').classList.remove('show'); }
+export function hideAdmin(){ stopLiveUpdates(); $('tabAdmin').style.display = 'none'; $('adminView').classList.remove('show'); }
 
 export function initAdmin(){
   $('aRefresh').onclick = () => openAdmin(true);
-  $('aClose').onclick = () => $('adminView').classList.remove('show');
+  $('aClose').onclick = () => { stopLiveUpdates(); $('adminView').classList.remove('show'); };
   $('fEmp').onchange = renderAdmin; $('fType').onchange = renderAdmin;
-  $('fTeam').onchange = () => { fillEmp(); renderAdmin(); };
+  $('fTeam').onchange = () => { fillEmp(); renderAdmin(); renderPresence(); };
   $('fMonth').onchange = () => { setMonthRange($('fMonth').value); renderAdmin(); };
   $('fFrom').onchange = $('fTo').onchange = () => { $('fMonth').value = ''; renderAdmin(); };
   $('aCsv').onclick = () => downloadFile(csvFile(excelCsv(adminRows()), `דיווח-שעות_${$('fFrom').value || 'all'}_${$('fTo').value || ''}.csv`));
