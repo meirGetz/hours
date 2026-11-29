@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דיווח שעות</title>
 <link rel="manifest" href="manifest.webmanifest">
+<script>try{var l=JSON.parse(localStorage.getItem('hours.look.v1')||'{}');if(l.theme==='dark'||(l.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <meta name="theme-color" content="#1f8a5b">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Assistant:wght@400;600;700;800&family=Rubik:wght@400;500;700;800&family=Varela+Round&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f4f3ef; --card:#fff; --ink:#1d2330; --mute:#7a8090; --line:#e6e4dd;
@@ -17,15 +18,26 @@
   --accent:#2f5bd3; --accent-soft:#e7edfc; --gold:#a2741a; --gold-soft:#fbf3e1;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font,Heebo),system-ui,sans-serif}
+body{zoom:var(--zoom,1)}
+input,select,textarea{color:var(--ink)}
+/* מצב כהה */
+:root[data-theme=dark]{--bg:#14171d;--card:#1f242d;--ink:#e8eaee;--mute:#9aa1ad;--line:#323946;--in-soft:#1d3a2c;--out-soft:#3d2423;--accent-soft:#22305a;--gold-soft:#3a3020}
+:root[data-theme=dark] .chip{filter:brightness(.85) saturate(1.2)}
+:root[data-theme=dark] .overlay{background:rgba(0,0,0,.6)}
+
 body{padding:14px 14px 40px;max-width:560px;margin:0 auto}
 button{font-family:inherit;cursor:pointer}
 .ltr{direction:ltr;unicode-bidi:isolate}
 header{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 12px;gap:8px}
+.hue{width:100%;height:28px;-webkit-appearance:none;appearance:none;border-radius:14px;outline:none;
+  background:linear-gradient(to left,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.hue::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #333}
+.hue::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #333}
 header h1{font-size:20px;margin:0;font-weight:800}
 .hright{display:flex;align-items:center;gap:8px}
 #sync{font-size:12px;color:var(--mute)}
-.gear{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:18px}
+.gear{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:18px}
 .card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04);border:1px solid var(--line);margin-bottom:14px}
 .hero{text-align:center;padding:20px 16px}
 .today-date{color:var(--mute);font-size:14px}
@@ -34,13 +46,16 @@ header h1{font-size:20px;margin:0;font-weight:800}
   box-shadow:0 10px 30px -8px rgba(0,0,0,.35);transition:transform .1s,background .2s;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto;gap:2px}
 #mainBtn:active{transform:scale(.96)}
 #mainBtn.in{background:var(--in)} #mainBtn.out{background:var(--out)}
+#mainBtn.loading{background:var(--mute);cursor:wait}
+.spin{width:48px;height:48px;border:5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .9s linear infinite;margin-bottom:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
 #mainBtn small{font-size:14px;font-weight:500;opacity:.9}
 .elapsed{font-size:34px;font-weight:800;margin-top:14px;letter-spacing:.5px}
 .today-sum{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 .pill{background:var(--bg);border-radius:999px;padding:5px 11px;font-size:13px}
 .row-btns{display:flex;gap:8px;margin-top:16px}
 .row-btns button{flex:1}
-.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 10px;font-size:15px;font-weight:500;color:var(--ink)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 10px;font-size:15px;font-weight:500;color:var(--ink)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.green{background:#25a35a;border-color:#25a35a;color:#fff;text-decoration:none;text-align:center;display:block}
 .btn.danger{color:var(--out);border-color:#f0c9c5}
@@ -48,7 +63,7 @@ header h1{font-size:20px;margin:0;font-weight:800}
 .btn:disabled{opacity:.45}
 .mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .mhead h2{margin:0;font-size:18px}
-.nav{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:18px}
+.nav{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:18px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .stat{background:var(--bg);border-radius:12px;padding:9px 6px;text-align:center}
 .stat .v{font-size:19px;font-weight:800}
@@ -77,28 +92,28 @@ header h1{font-size:20px;margin:0;font-weight:800}
 .chip{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;margin-inline-end:4px;background:var(--accent-soft);color:var(--accent)}
 .chip.sick{background:#fdeee0;color:#b45a12}.chip.child{background:#f3e8fb;color:#7b3fb0}
 .chip.vac{background:#e2f4f6;color:#16737f}.chip.course{background:#eef0d9;color:#66701a}
-.chip.parent{background:#fbe9f0;color:#a0365f}.chip.holiday{background:#fff3d6;color:#8a5a00}
+.chip.parent{background:#fbe9f0;color:#a0365f}.chip.holiday{background:var(--card)3d6;color:#8a5a00}
 .open{color:var(--in);font-weight:700}
 .note{color:var(--mute);font-size:12px}
 .overlay{position:fixed;inset:0;background:rgba(20,24,33,.45);display:none;align-items:flex-end;justify-content:center;z-index:27}
 .overlay.show{display:flex}
-.sheet{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px 22px;max-height:92vh;overflow:auto}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px 22px;max-height:92vh;overflow:auto}
 .sheet h3{margin:0 0 12px;font-size:18px}
 .sheet h4{margin:18px 0 4px;font-size:15px}
 .lbl{font-size:13px;color:var(--mute);margin:14px 0 6px}
 .hint{font-size:12px;color:var(--mute);line-height:1.5}
 .sess{display:flex;align-items:center;gap:6px;margin-bottom:8px}
-.sess input{flex:1;font-size:17px;padding:9px 6px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff;min-width:0;text-align:center}
+.sess input{flex:1;font-size:17px;padding:9px 6px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:var(--card);min-width:0;text-align:center}
 .sess .x{border:none;background:var(--out-soft);color:var(--out);width:38px;height:40px;border-radius:10px;font-size:16px;flex-shrink:0}
 .sess .dash{color:var(--mute)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:14px}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px}
 .seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px;font-family:inherit;font-size:15px;resize:vertical;min-height:44px}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fld label{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
-.fld input{width:100%;font-size:16px;padding:9px 8px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:#fff;min-width:0}
+.fld input{width:100%;font-size:16px;padding:9px 8px;border:1px solid var(--line);border-radius:10px;font-family:inherit;background:var(--card);min-width:0}
 .preview{margin-top:14px;background:var(--bg);border-radius:12px;padding:10px;text-align:center;font-size:15px}
 .actions{display:flex;gap:8px;margin-top:16px}
 .actions .btn{flex:1}
@@ -109,8 +124,8 @@ pre.export{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:
 .admin.show{display:block}
 .admin .inner{max-width:900px;margin:0 auto}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.filters select,.filters input{width:100%;font-size:15px;padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff;font-family:inherit;min-width:0}
-.emp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.filters select,.filters input{width:100%;font-size:15px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-family:inherit;min-width:0}
+.emp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
 .emp.all{background:var(--accent-soft);border-color:#c9d6f7}
 .emp .top{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px}
 .emp .meta{font-size:13px;color:var(--mute);line-height:1.7}
@@ -209,7 +224,7 @@ pre.export{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:
     <input id="joinCode" class="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"
       style="width:100%;font-size:20px;letter-spacing:2px;text-align:center;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;font-family:inherit">
     <button class="btn primary" id="joinBtn" style="width:100%">Join</button>
-    <div class="hint" id="joinMsg" style="margin-top:8px"></div>
+    <div class="hint" id="joinMsg" dir="ltr" style="margin-top:8px"></div>
   </div>
   <button class="btn" id="ownerBtn2" style="display:none;width:100%;margin-bottom:8px">🏛️ ניהול עסקים</button>
   <button class="btn" id="switchBtn2" style="display:none;width:100%;margin-bottom:8px">🏢 Switch business</button>
@@ -412,6 +427,7 @@ function loadLocal(){
 }
 function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify(months)); localStorage.setItem(LSS, JSON.stringify(settings)); }catch(e){} }
 function hasLocalSettings(){ try{ return !!localStorage.getItem(LSS); }catch(e){ return false; } }
+let dataReady = false, readyTimer = null;   // הכפתור נעול עם ספינר עד שהדיווחים מגיעים מהשרת
 let fdb = null, auth = null, uid = null, currentUser = null, unsub = null, unsubLeave = null, unsubPending = null;
 // ---- עסקים: כל הנתונים של עסק נמצאים תחת businesses/<bid>
 let bid = null, bizName = '', myBiz = [], isPlatform = false;
@@ -440,7 +456,7 @@ if(!configured){
   onAuthStateChanged(auth, async user => {
     if(unsub){ unsub(); unsub = null; }
     blockedMode = false; $('gBtn').textContent = 'התחברות עם Google'; if(unsubPending && !user){ unsubPending(); unsubPending = null; }
-    if(!user){ bid = null; myBiz = []; isPlatform = false; $('bizBtn').style.display = 'none'; $('ownerBtn').style.display = 'none'; $('joinBox').style.display = 'none'; $('ownerBtn2').style.display = 'none'; $('switchBtn2').style.display = 'none'; if(unsubLeave){ unsubLeave(); unsubLeave = null; } myLeave = null; uid = null; currentUser = null; isAdmin = false; isSuper = false; isManager = false; $('loginTxt').textContent = 'התחבר עם חשבון Google, והדיווחים שלך יישמרו בענן בכל מכשיר ולתמיד.'; $('adminBtn').style.display = 'none'; $('adminView').classList.remove('show'); months = {}; settings = DEFAULT_SETTINGS(); render(); setSync(''); showLogin(true); return; }
+    if(!user){ dataReady = false; clearTimeout(readyTimer); bid = null; myBiz = []; isPlatform = false; $('bizBtn').style.display = 'none'; $('ownerBtn').style.display = 'none'; $('joinBox').style.display = 'none'; $('ownerBtn2').style.display = 'none'; $('switchBtn2').style.display = 'none'; if(unsubLeave){ unsubLeave(); unsubLeave = null; } myLeave = null; uid = null; currentUser = null; isAdmin = false; isSuper = false; isManager = false; $('loginTxt').textContent = 'התחבר עם חשבון Google, והדיווחים שלך יישמרו בענן בכל מכשיר ולתמיד.'; $('adminBtn').style.display = 'none'; $('adminView').classList.remove('show'); months = {}; settings = DEFAULT_SETTINGS(); render(); setSync(''); showLogin(true); return; }
     // ---- בעל המערכת, ורשימת העסקים שהמשתמש חבר בהם
     uid = null; currentUser = user;
     $('joinBox').style.display = 'none'; $('ownerBtn2').style.display = 'none'; $('switchBtn2').style.display = 'none';
@@ -448,10 +464,18 @@ if(!configured){
     $('ownerBtn').style.display = isPlatform ? '' : 'none';
     myBiz = await loadMyBiz(user.uid);
     let savedBid = null; try{ savedBid = localStorage.getItem('hours.bid.' + user.uid); }catch(e){}
-    bid = myBiz.some(x => x.id === savedBid) ? savedBid : (myBiz[0] ? myBiz[0].id : null);
+    const act = myBiz.filter(x => x.active);
+    bid = act.some(x => x.id === savedBid) ? savedBid : (act[0] ? act[0].id : (myBiz.some(x => x.id === savedBid) ? savedBid : (myBiz[0] ? myBiz[0].id : null)));
     if(!bid){ showJoinScreen(user); return; }
     bizName = (myBiz.find(x => x.id === bid) || {}).name || '';
     renderBizChip();
+    if(!(myBiz.find(x => x.id === bid) || {}).active){
+      blockedMode = true;
+      $('loginTxt').innerHTML = `<b>⏸️ העסק "${esc(bizName)}" הושבת</b><br>לפרטים פנה למנהל.<div dir="ltr" style="margin-top:6px">This business has been deactivated.</div>`;
+      $('switchBtn2').style.display = ''; $('ownerBtn2').style.display = isPlatform ? '' : 'none';
+      $('gBtn').textContent = 'Sign out'; $('gBtn').style.display = '';
+      months = {}; render(); setSync(''); showLogin(true); return;
+    }
     let o = null, superNow = false;
     try{ o = await getDoc(doc(fdb, ...BP(), 'org', user.uid)); }catch(e){}
     try{ superNow = (await getDoc(doc(fdb, ...BP(), 'admins', (user.email || '').toLowerCase()))).exists(); }catch(e){}
@@ -473,7 +497,7 @@ if(!configured){
       blockedMode = true; uid = null; currentUser = user;
       setDoc(doc(fdb, ...BP(), 'users', user.uid), {name: user.displayName || '', email: (user.email || '').toLowerCase(), lastSeen: dateKey(new Date())}, {merge:true}).catch(()=>{});
       $('switchBtn2').style.display = '';
-      $('loginTxt').innerHTML = '<b>⏳ Waiting for admin approval</b><br>Business: <b>' + esc(bizName) + '</b><br>Your account was created successfully. An administrator needs to approve you and assign you to your team before you can start reporting hours. This page will open automatically once you are approved.';
+      $('loginTxt').innerHTML = '<div dir="ltr"><b>⏳ Waiting for admin approval</b><br>Business: <b>' + esc(bizName) + '</b><br>Your account was created successfully. An administrator needs to approve you and assign you to your team before you can start reporting hours. This page will open automatically once you are approved.</div>';
       $('loginErr').innerHTML = `<span class="ltr">${esc(user.email || '')}</span>`;
       $('gBtn').textContent = 'Sign out'; $('gBtn').style.display = '';
       months = {}; render(); setSync(''); showLogin(true);
@@ -492,7 +516,10 @@ if(!configured){
     loadLocal(); showLogin(false); render();
     setSync('⏳ מסתנכרן…');
     let first = true;
+    dataReady = false; clearTimeout(readyTimer);
+    readyTimer = setTimeout(() => { if(!dataReady){ dataReady = true; setSync('📴 מציג נתונים שמורים – יתעדכן כשיהיה חיבור'); render(); } }, 8000);
     unsub = onSnapshot(collection(fdb, ...BP(), 'users', uid, 'data'), {includeMetadataChanges:true}, snap => {
+      if(!snap.metadata.fromCache){ dataReady = true; clearTimeout(readyTimer); }
       const remote = {}; let rs = null;
       snap.docs.forEach(d => {
         if(d.id.startsWith('m-')) remote[d.id.slice(2)] = JSON.parse(JSON.stringify(d.data()));
@@ -526,6 +553,7 @@ $('gBtn').onclick = async () => {
 
 /* ---------- main button ---------- */
 $('mainBtn').onclick = () => {
+  if(!dataReady) return;
   const now = new Date(), t = hhmm(now), today = dateKey(now);
   const open = findOpen();
   if(open){
@@ -588,8 +616,16 @@ function openProjPicker(){
 function renderHero(){
   const now = new Date(), today = dateKey(now);
   $('todayDate').textContent = 'יום ' + DOW[now.getDay()].replace('׳','') + ', ' + now.getDate() + ' ב' + MONTHS[now.getMonth()];
-  const open = findOpen();
   const btn = $('mainBtn');
+  if(!dataReady){
+    btn.className = 'loading'; btn.disabled = true;
+    btn.innerHTML = '<div class="spin"></div><small>טוען…</small>';
+    $('status').textContent = '⏳ מעדכן את הדיווחים…';
+    $('elapsed').textContent = ''; $('todaySum').innerHTML = '';
+    return;
+  }
+  btn.disabled = false;
+  const open = findOpen();
   if(open){
     const s = getDay(open.dk).s[open.idx];
     btn.className = 'out'; btn.innerHTML = 'יציאה<small>לחץ בסוף העבודה</small>';
@@ -666,7 +702,7 @@ function renderMonth(){
     const tot = totalMin(day,dk), diff = tot - stdFor(dk);
     html += `<div class="day${wk}" data-dk="${dk}">
       <div class="d">${DOW[dow]}<small>${pad(d)}/${pad(m)}</small></div>
-      <div class="mid">${absChip(day.a)}${day.f ? '<span class="chip">📎</span>' : ''}${day.r ? '<span class="chip">🪖 מילואים</span>' : ''}${day.e ? '<span class="chip" style="background:#fff3d6;color:#8a5a00">✏️</span>' : ''}${sess}${day.n?`<div class="note">${esc(day.n)}</div>`:''}</div>
+      <div class="mid">${absChip(day.a)}${day.f ? '<span class="chip">📎</span>' : ''}${day.r ? '<span class="chip">🪖 מילואים</span>' : ''}${day.e ? '<span class="chip" style="background:var(--card)3d6;color:#8a5a00">✏️</span>' : ''}${sess}${day.n?`<div class="note">${esc(day.n)}</div>`:''}</div>
       <div class="tot ltr">${fmt(tot)}<small class="${diff<0?'neg':'pos'}">${fmt(diff,true)}</small></div></div>`;
   }
   if(!html) html = '<div class="note" style="text-align:center;padding:14px">אין עדיין ימים בחודש הזה</div>';
@@ -751,7 +787,7 @@ function openEdit(dk, focusAbs){
             <span class="dash">←</span>
             <input type="time" data-i="${i}" data-k="o" value="${s.o||''}" class="ltr">
             <button class="x" data-del="${i}" aria-label="מחק">✕</button></div>
-            ${uid ? `<select data-p="${i}" class="ltr" style="width:100%;margin:-2px 0 10px;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--mute)">${selOptions(sessProj(s) ? optKey(sessProj(s)) : '', '📁 ' + optLabel(myDefault()) + ' (ברירת מחדל)')}</select>` : ''}`;
+            ${uid ? `<select data-p="${i}" class="ltr" style="width:100%;margin:-2px 0 10px;font-size:13px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--mute)">${selOptions(sessProj(s) ? optKey(sessProj(s)) : '', '📁 ' + optLabel(myDefault()) + ' (ברירת מחדל)')}</select>` : ''}`;
     });
     if(!draft.s.length) h += `<div class="note">אין כניסות ביום הזה</div>`;
     h += `<button class="btn" id="addS" style="width:100%;margin-top:4px">＋ הוסף כניסה/יציאה</button>`;
@@ -854,8 +890,10 @@ function openSettings(){
     <h4>🔗 NetSuite</h4>
     <div class="fld"><label>השם שלך ב-NetSuite (מספר עובד ושם, בדיוק כמו שמופיע שם)</label><input id="nsuName" class="ltr" style="text-align:left" value="${esc(s.nsUser.name)}"></div>
     <div class="fld" style="margin-top:8px"><label>לקוח ומשימה קבועים לשעות עבודה</label>
-      <select id="nsuOpt" class="ltr" style="width:100%;font-size:15px;padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff">${selOptions((s.nsUser.customer || s.nsUser.task) ? optKey(s.nsUser) : '', 'לפי מה שהמנהל קבע')}</select></div>
+      <select id="nsuOpt" class="ltr" style="width:100%;font-size:15px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card)">${selOptions((s.nsUser.customer || s.nsUser.task) ? optKey(s.nsUser) : '', 'לפי מה שהמנהל קבע')}</select></div>
     <div class="hint" style="margin-top:6px">בימים שבהם אתה עובד על משהו אחר, משנים את זה בכפתור הפרויקט שמתחת לכפתור הכניסה או בעריכת היום.</div>
+    <h4>🎨 נראות</h4>
+    <button class="btn" id="lookBtn" style="width:100%">צבעים, גופן וגודל טקסט</button>
     <h4>👤 חשבון</h4>
     <div class="hint">מחובר כ: <span class="ltr">${esc(currentUser && currentUser.email || '')}</span></div>
     <button class="btn danger" id="logout" style="width:100%;margin-top:8px">התנתקות</button>
@@ -864,6 +902,7 @@ function openSettings(){
     <div class="two" style="margin-top:8px"><button class="btn" id="fullBk">📦 גיבוי מלא</button><button class="btn" id="sRestore">♻️ שחזור</button></div>`;
   $('sCancel').onclick = closeSheet;
   $('fullBk').onclick = () => openExport(null);
+  $('lookBtn').onclick = () => openLook();
   $('logout').onclick = async () => {
     closeSheet();
     // מוחק מהמכשיר את כל העותקים המקומיים של הנתונים – חשוב במחשב משותף
@@ -1148,14 +1187,14 @@ function renderAdmin(){
   const pending = isSuper ? team.filter(u => !u.org && u.uid !== uid) : [];
   const sel = selectedUsers();
   let h = '';
-  if(pending.length) h += `<button class="btn" id="aPend" style="width:100%;margin-bottom:10px;background:#fff3d6;border-color:#f0d89a;color:#8a5a00">⏳ ${pending.length} ממתינים לאישור – לחץ לאישור ושיבוץ</button>`;
+  if(pending.length) h += `<button class="btn" id="aPend" style="width:100%;margin-bottom:10px;background:var(--card)3d6;border-color:#f0d89a;color:#8a5a00">⏳ ${pending.length} ממתינים לאישור – לחץ לאישור ושיבוץ</button>`;
   if(!team.length) h += '<div class="card note" style="text-align:center">עדיין אין משתמשים</div>';
   if(sel.length > 1) h += sumHtml(`כל העובדים (${sel.length})`, sumRows(rows), '', 'all');
   sel.forEach(u => {
     const y = today.slice(0,4);
     const yu = withUser(u, () => `🏖️ חופש ${fmtD(usedCount('vac', y + '-01-01', today))} · 🤒 מחלה ${fmtD(usedCount('sick', y + '-01-01', today))}`);
     const mgr = u.org && u.org.manager ? (team.find(x => x.uid === u.org.manager) || {}).name || 'מנהל' : '';
-    const badges = (!u.org && u.uid !== uid ? ' <span class="chip" style="background:#fff3d6;color:#8a5a00">⏳ ממתין</span>' : '') + (u.org && u.org.blocked ? ' <span class="chip" style="background:var(--out-soft);color:var(--out)">⛔ חסום</span>' : '') + (mgr ? ` <span class="chip">👤 ${esc(mgr)}</span>` : '');
+    const badges = (!u.org && u.uid !== uid ? ' <span class="chip" style="background:var(--card)3d6;color:#8a5a00">⏳ ממתין</span>' : '') + (u.org && u.org.blocked ? ' <span class="chip" style="background:var(--out-soft);color:var(--out)">⛔ חסום</span>' : '') + (mgr ? ` <span class="chip">👤 ${esc(mgr)}</span>` : '');
     h += sumHtml(`${esc(u.name)}${badges} <span class="note ltr">${esc(u.email)}</span>`, sumRows(rows.filter(r => r.u === u)), `<br>נוצלו מתחילת ${y} – ${yu}`);
   });
   h += `<section class="card"><div class="note" style="margin-bottom:4px">${rows.length} ימים${rows.length > 500 ? ' (מוצגים 500 הראשונים – לכל השאר יש ייצוא לאקסל)' : ''}</div>`;
@@ -1163,7 +1202,7 @@ function renderAdmin(){
     const d = parseDK(r.dk), diff = r.tot - r.std;
     const sess = (r.d.s || []).map(s => s.o ? `<span class="ltr">${s.i}–${s.o}</span>` : `<span class="ltr open">${s.i}–…</span>`).join(' · ');
     h += `<div class="arow"><div class="who">${esc(r.u.name)}<small>${DOW[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${String(d.getFullYear()).slice(2)}</small></div>
-      <div class="mid">${absChip(r.d.a)}${r.d.f ? `<button class="chip" data-att="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer">📎 אישור</button>` : ''}${r.d.r ? '<span class="chip">🪖 מילואים</span>' : ''}${r.d.e ? `<button class="chip" data-hist="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer;background:#fff3d6;color:#8a5a00">✏️ תוקן בדיעבד</button>` : `<button class="chip" data-hist="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer;background:none;color:var(--mute)">🕓</button>`}${sess}${r.d.n ? `<div class="note">${esc(r.d.n)}</div>` : ''}</div>
+      <div class="mid">${absChip(r.d.a)}${r.d.f ? `<button class="chip" data-att="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer">📎 אישור</button>` : ''}${r.d.r ? '<span class="chip">🪖 מילואים</span>' : ''}${r.d.e ? `<button class="chip" data-hist="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer;background:var(--card)3d6;color:#8a5a00">✏️ תוקן בדיעבד</button>` : `<button class="chip" data-hist="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer;background:none;color:var(--mute)">🕓</button>`}${sess}${r.d.n ? `<div class="note">${esc(r.d.n)}</div>` : ''}</div>
       <div class="tot ltr">${fmt(r.tot)}<small class="${diff<0?'neg':'pos'}">${fmt(diff,true)}</small></div></div>`;
   });
   if(!rows.length) h += '<div class="note" style="text-align:center;padding:14px">אין ימים שמתאימים לסינון</div>';
@@ -1251,10 +1290,10 @@ function openOrg(){
     sheet.innerHTML = `<h3>🌳 מבנה ארגוני וחסימות</h3>
       <div class="hint">עובדים חדשים מופיעים כ"⏳ ממתין לאישור" ולא יכולים לדווח עד שתאשר אותם (או תבחר להם מנהל) ותשמור. דחייה = חסימה. לכל עובד בוחרים מנהל ישיר. כל מנהל רואה את כל מי שמתחתיו בעץ, כולל העובדים של המנהלים שלו, ולא רואה אף אחד אחר. אדמין העסק רואה את כולם. עובד חסום לא יכול להיכנס לאפליקציה; הנתונים שלו נשמרים.</div>
       ${rows.map(({u, depth, loop}) => `<div class="emp" style="margin-top:8px;margin-inline-start:${Math.min(depth, 6) * 16}px;${st[u.uid].blocked ? 'opacity:.6' : ''}">
-        <div class="top"><span>${depth ? '↳ ' : ''}${esc(u.name)}${loop ? ' <span class="chip" style="background:var(--out-soft);color:var(--out)">⚠️ לולאה</span>' : ''}${!st[u.uid].approved ? ' <span class="chip" style="background:#fff3d6;color:#8a5a00">⏳ ממתין לאישור</span>' : ''}</span><span class="note ltr">${esc(u.email)}</span></div>
+        <div class="top"><span>${depth ? '↳ ' : ''}${esc(u.name)}${loop ? ' <span class="chip" style="background:var(--out-soft);color:var(--out)">⚠️ לולאה</span>' : ''}${!st[u.uid].approved ? ' <span class="chip" style="background:var(--card)3d6;color:#8a5a00">⏳ ממתין לאישור</span>' : ''}</span><span class="note ltr">${esc(u.email)}</span></div>
         ${!st[u.uid].approved ? `<div class="two" style="margin:8px 0 0"><button class="btn primary" data-apr="${esc(u.uid)}">✅ אישור</button><button class="btn danger" data-rej="${esc(u.uid)}">⛔ דחייה</button></div>` : ''}
         <div class="grid2" style="grid-template-columns:1fr auto;align-items:end;margin-top:6px">
-          <div class="fld"><label>מנהל ישיר</label><select data-mgr="${esc(u.uid)}" style="width:100%;font-size:15px;padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff">
+          <div class="fld"><label>מנהל ישיר</label><select data-mgr="${esc(u.uid)}" style="width:100%;font-size:15px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
             <option value="">— בראש העץ (אין מנהל) —</option>
             ${team.filter(x => x.uid !== u.uid && st[x.uid].approved).map(x => `<option value="${esc(x.uid)}" ${st[u.uid].manager === x.uid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
           </select></div>
@@ -1354,7 +1393,7 @@ function openNsSettings(){
     <div class="hint">שם העובד כמו ב-NetSuite (מספר עובד ושם) וברירת המחדל שלו לשעות עבודה. אם העובד בחר ברירת מחדל בעצמו, הבחירה שלו קובעת.</div>
     ${team.map(u => { const e = nsCfg.employees[u.uid] || {}; return `<div class="emp" style="margin-top:8px"><div class="top"><span>${esc(u.name)}</span><span class="note ltr">${esc(u.email)}</span></div>
       <div class="fld" style="margin-top:6px"><label>Employee ב-NetSuite</label>${inp('ne_'+u.uid+'_n', e.nsName, 'חובה')}</div>
-      <div class="fld" style="margin-top:6px"><label>ברירת מחדל לשעות עבודה</label><select id="ne_${u.uid}_o" class="ltr" style="width:100%;font-size:15px;padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff">${selOptions((e.customer || e.task) ? optKey(e) : '', 'כמו ברירת המחדל של החברה')}</select></div></div>`; }).join('') || '<div class="note">אין עובדים</div>'}
+      <div class="fld" style="margin-top:6px"><label>ברירת מחדל לשעות עבודה</label><select id="ne_${u.uid}_o" class="ltr" style="width:100%;font-size:15px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card)">${selOptions((e.customer || e.task) ? optKey(e) : '', 'כמו ברירת המחדל של החברה')}</select></div></div>`; }).join('') || '<div class="note">אין עובדים</div>'}
     <div class="actions"><button class="btn primary" id="nsSave">שמירה</button><button class="btn" id="nsCancel">ביטול</button></div>`;
   const opts = nsCfg.options.map(o => ({...o}));
   const drawOpts = () => {
@@ -1609,9 +1648,9 @@ async function loadMyBiz(u){
   try{
     const ms = await getDocs(query(collection(fdb, 'memberships'), where('uid', '==', u)));
     const list = await Promise.all(ms.docs.map(async m => {
-      const b = str(m.data().bid, 64); let name = b;
-      try{ const bs = await getDoc(doc(fdb, 'businesses', b)); if(bs.exists()) name = str(bs.data().name, 80) || b; }catch(e){}
-      return {id: b, name};
+      const b = str(m.data().bid, 64); let name = b, active = true;
+      try{ const bs = await getDoc(doc(fdb, 'businesses', b)); if(bs.exists()){ name = str(bs.data().name, 80) || b; active = bs.data().active !== false; } }catch(e){}
+      return {id: b, name, active};
     }));
     return list.filter(x => x.id).sort((a, b) => a.name.localeCompare(b.name, 'he'));
   }catch(e){ return []; }
@@ -1638,7 +1677,7 @@ async function joinWithCode(inputEl, msgEl){
 }
 function showJoinScreen(user){
   blockedMode = true;
-  $('loginTxt').innerHTML = '<b>🏢 Join your business</b><br>Enter the business code you received from your administrator.';
+  $('loginTxt').innerHTML = '<div dir="ltr"><b>🏢 Join your business</b><br>Enter the business code you received from your administrator.</div>';
   $('loginErr').innerHTML = `<span class="ltr">${esc(user.email || '')}</span>`;
   $('joinBox').style.display = ''; $('joinCode').value = ''; $('joinMsg').textContent = '';
   $('ownerBtn2').style.display = isPlatform ? '' : 'none';
@@ -1651,7 +1690,7 @@ function switchBiz(b){ try{ localStorage.setItem('hours.bid.' + auth.currentUser
 function openBizSwitcher(){
   sheet.innerHTML = `<h3>🏢 העסקים שלי</h3>
     <div class="seg" style="flex-direction:column;align-items:stretch">
-      ${myBiz.map(x => `<button data-biz="${esc(x.id)}" class="${x.id === bid ? 'on' : ''}" style="text-align:right;border-radius:12px">${esc(x.name)}${x.id === bid ? ' ✓' : ''}</button>`).join('')}
+      ${myBiz.map(x => `<button data-biz="${esc(x.id)}" class="${x.id === bid ? 'on' : ''}" style="text-align:right;border-radius:12px" ${x.active ? '' : 'disabled'}>${esc(x.name)}${x.active ? '' : ' (מושבת)'}${x.id === bid ? ' ✓' : ''}</button>`).join('')}
     </div>
     <div class="lbl">➕ הצטרפות לעסק נוסף</div>
     <input id="joinCode2" class="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"
@@ -1700,7 +1739,7 @@ async function openOwner(){
   if(!isPlatform) return;
   sheet.innerHTML = '<h3>🏛️ ניהול עסקים</h3><div class="note" style="padding:16px;text-align:center">טוען…</div>'; showSheet();
   let list = [], legacy = false;
-  try{ list = (await getDocs(collection(fdb, 'businesses'))).docs.map(d => ({id: d.id, name: str(d.data().name, 80), createdAt: str(d.data().createdAt, 10), joinOpen: d.data().joinOpen !== false})); }
+  try{ list = (await getDocs(collection(fdb, 'businesses'))).docs.map(d => ({id: d.id, name: str(d.data().name, 80), createdAt: str(d.data().createdAt, 10), joinOpen: d.data().joinOpen !== false, active: d.data().active !== false})); }
   catch(e){ sheet.innerHTML = `<h3>🏛️ ניהול עסקים</h3><div class="hint" style="color:var(--out)">אין הרשאה (${esc(e.code || '')}) – עדכנת את כללי Firestore?</div>`; return; }
   try{ legacy = !(await getDocs(query(collection(fdb, 'users'), limit(1)))).empty; }catch(e){}
   list.sort((a, b) => a.name.localeCompare(b.name, 'he'));
@@ -1714,9 +1753,10 @@ async function openOwner(){
     <div class="hint" id="nbMsg" style="color:var(--out)"></div>
     <h4>🏢 העסקים (${list.length})</h4>
     ${list.map(b => `<div class="emp" style="margin-top:8px"><div class="top"><span>${esc(b.name)}</span>
-      <span class="chip" style="${b.joinOpen ? '' : 'background:var(--out-soft);color:var(--out)'}">${b.joinOpen ? '🔓 הצטרפות פתוחה' : '🔒 הצטרפות סגורה'}</span></div>
+      <span>${b.active ? '' : '<span class="chip" style="background:var(--out-soft);color:var(--out)">⏸️ מושבת</span>'}<span class="chip" style="${b.joinOpen ? '' : 'background:var(--out-soft);color:var(--out)'}">${b.joinOpen ? '🔓 הצטרפות פתוחה' : '🔒 הצטרפות סגורה'}</span></span></div>
       <div class="meta">נוצר ${esc(b.createdAt)}</div>
       <div class="two" style="margin:8px 0 6px"><button class="btn" data-code="${esc(b.id)}">🔑 קוד חדש</button><button class="btn" data-tog="${esc(b.id)}">${b.joinOpen ? '🔒 סגירת הצטרפות' : '🔓 פתיחת הצטרפות'}</button></div>
+      <button class="btn ${b.active ? 'danger' : ''}" data-act="${esc(b.id)}" style="width:100%;margin-bottom:6px">${b.active ? '⏸️ השבתת העסק' : '▶️ הפעלה מחדש'}</button>
       <div class="grid2" style="grid-template-columns:1fr auto"><input data-adm-in="${esc(b.id)}" class="ltr" placeholder="מייל של אדמין נוסף" ${inp}><button class="btn" data-adm="${esc(b.id)}">👤 הוספה</button></div>
     </div>`).join('') || '<div class="note">אין עדיין עסקים</div>'}
     ${legacy ? `<h4>📦 העברת הנתונים מהגרסה הקודמת</h4>
@@ -1733,7 +1773,7 @@ async function openOwner(){
     try{
       const bref = doc(collection(fdb, 'businesses')), code = genCode(), h = await sha256hex(normCode(code));
       const batch = writeBatch(fdb);
-      batch.set(bref, {name, createdAt: dateKey(new Date()), joinOpen: true, migration: false});
+      batch.set(bref, {name, createdAt: dateKey(new Date()), joinOpen: true, migration: false, active: true});
       batch.set(doc(fdb, 'ownerData', bref.id), {codeHash: h});
       batch.set(doc(fdb, 'joinCodes', h), {bid: bref.id, active: true});
       if(em) batch.set(doc(fdb, 'businesses', bref.id, 'admins', em), {role: 'admin'});
@@ -1746,6 +1786,7 @@ async function openOwner(){
   });
   sheet.querySelectorAll('[data-tog]').forEach(btn => btn.onclick = async () => {
     const b = list.find(x => x.id === btn.dataset.tog);
+    if(!b.active){ toast('העסק מושבת – הפעל אותו קודם'); return; }
     try{
       const od = await getDoc(doc(fdb, 'ownerData', b.id));
       const batch = writeBatch(fdb);
@@ -1753,6 +1794,21 @@ async function openOwner(){
       if(od.exists()) batch.update(doc(fdb, 'joinCodes', od.data().codeHash), {active: !b.joinOpen});
       await batch.commit(); openOwner();
     }catch(e){ toast('נכשל (' + (e.code || '') + ')'); }
+  });
+  // השבתה: העובדים לא יכולים להיכנס, הקוד מפסיק לעבוד, הנתונים נשמרים. הפעלה מחדש מחזירה הכול (ההצטרפות נשארת סגורה עד שתפתח)
+  sheet.querySelectorAll('[data-act]').forEach(btn => {
+    let armed = false;
+    btn.onclick = async () => {
+      const b = list.find(x => x.id === btn.dataset.act);
+      if(b.active && !armed){ armed = true; btn.textContent = `לחץ שוב לאישור השבתת "${b.name}"`; btn.classList.add('armed'); return; }
+      try{
+        const od = await getDoc(doc(fdb, 'ownerData', b.id));
+        const batch = writeBatch(fdb);
+        batch.update(doc(fdb, 'businesses', b.id), b.active ? {active: false, joinOpen: false} : {active: true});
+        if(b.active && od.exists()) batch.update(doc(fdb, 'joinCodes', od.data().codeHash), {active: false});
+        await batch.commit(); toast(b.active ? '⏸️ העסק הושבת' : '▶️ העסק הופעל מחדש'); openOwner();
+      }catch(e){ toast('נכשל (' + (e.code || '') + ')'); }
+    };
   });
   sheet.querySelectorAll('[data-adm]').forEach(btn => btn.onclick = async () => {
     const em = sheet.querySelector(`[data-adm-in="${btn.dataset.adm}"]`).value.trim().toLowerCase();
@@ -1872,6 +1928,55 @@ async function migrateLegacy(target, progress){
     await updateDoc(doc(fdb, 'businesses', target), {migration: false}).catch(() => {});
   }
 }
+
+
+/* ---------- 🎨 נראות: לכל משתמש במכשיר שלו (נשמר רק במכשיר הזה) ---------- */
+const LOOK_KEY = 'hours.look.v1';
+const FRAME_DEFAULT = '#1f8a5b';
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+function hslHex(h, s, l){ s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))))).toString(16).padStart(2, '0');
+  return '#' + f(0) + f(8) + f(4); }
+function hexHsl(hex){ let r = parseInt(hex.slice(1,3),16)/255, g = parseInt(hex.slice(3,5),16)/255, b = parseInt(hex.slice(5,7),16)/255;
+  const mx = Math.max(r,g,b), mn = Math.min(r,g,b), l = (mx + mn) / 2; let h = 0, s = 0;
+  if(mx !== mn){ const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+  return {h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100)}; }
+function isDarkHex(hex){ const c = [1,3,5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] < .4; }
+const FONTS = {Heebo:'Heebo', Assistant:'Assistant', Rubik:'Rubik', 'Varela Round':'Varela Round', system:'system-ui'};
+const SIZES = {s:0.92, m:1, l:1.1, xl:1.22};
+const LOOK_DEFAULT = {theme:'light', frame:FRAME_DEFAULT, font:'Heebo', size:'m'};
+function loadLook(){ try{ return Object.assign({}, LOOK_DEFAULT, JSON.parse(localStorage.getItem(LOOK_KEY) || '{}')); }catch(e){ return {...LOOK_DEFAULT}; } }
+function applyLook(l){
+  const r = document.documentElement;
+  const dark = l.theme === 'dark' || (l.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  if(dark) r.setAttribute('data-theme', 'dark'); else r.removeAttribute('data-theme');
+  const fr = FRAME_DEFAULT;
+  r.style.setProperty('--frame', fr);
+  r.style.setProperty('--on-frame', isDarkHex(fr) ? '#ffffff' : '#1d2330');
+  r.style.setProperty('--font', FONTS[l.font] ? `'${FONTS[l.font]}'` : 'Heebo');
+  r.style.setProperty('--zoom', SIZES[l.size] || 1);
+  const tc = document.querySelector('meta[name=theme-color]'); if(tc) tc.setAttribute('content', fr);
+}
+function saveLook(l){ try{ localStorage.setItem(LOOK_KEY, JSON.stringify(l)); }catch(e){} applyLook(l); }
+try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyLook(loadLook())); }catch(e){}
+function openLook(){
+  const l = loadLook();
+  const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, t]) => `<button data-v="${esc(v)}" class="${v === cur ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  sheet.innerHTML = `<h3>🎨 נראות</h3>
+    <div class="hint">השינויים חלים רק על המכשיר הזה, ונשמרים בו.</div>
+    <div class="lbl">מצב תצוגה</div>${seg('lkTheme', [['light','☀️ בהיר'],['dark','🌙 כהה'],['auto','🔄 לפי המכשיר']], l.theme)}
+    <div class="lbl">גופן</div>${seg('lkFont', Object.keys(FONTS).map(f => [f, `<span style="font-family:'${FONTS[f]}'">${f === 'system' ? 'גופן המכשיר' : 'אבגד ' + f}</span>`]), l.font)}
+    <div class="lbl">גודל טקסט</div>${seg('lkSize', [['s','קטן'],['m','רגיל'],['l','גדול'],['xl','גדול מאוד']], l.size)}
+    <div class="actions"><button class="btn" id="lkReset">איפוס לברירת המחדל</button><button class="btn primary" id="lkX">סיום</button></div>`;
+  const bind = (id, key) => $(id).querySelectorAll('[data-v]').forEach(b => b.onclick = () => { l[key] = b.dataset.v; saveLook(l); openLook(); });
+  bind('lkTheme', 'theme'); bind('lkFont', 'font'); bind('lkSize', 'size');
+  $('lkReset').onclick = () => { saveLook({...LOOK_DEFAULT}); openLook(); };
+  $('lkX').onclick = closeSheet;
+  showSheet();
+}
+applyLook(loadLook());
 
 /* ---------- start ---------- */
 render();
