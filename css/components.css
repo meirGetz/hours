@@ -21,7 +21,7 @@
 .actbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px}
-.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}   /* inverted: readable in light and dark */
 
 /* Today: hero + main clock button */
 .hero{text-align:center;padding:20px 16px}
@@ -114,3 +114,22 @@ pre.export{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:
 .arow .mid{flex:1;min-width:0;line-height:1.5}
 .arow .tot{font-weight:800;text-align:left}
 .arow .tot small{display:block;font-weight:500;font-size:11px}
+.empsec{margin-bottom:10px}
+.empsec .emp{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.days{border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px;background:color-mix(in srgb, var(--card) 60%, transparent);padding:0 12px}
+.days summary{cursor:pointer;padding:9px 0;font-size:13px;color:var(--mute)}
+.days[open] summary{border-bottom:1px solid var(--line)}
+.days .arow:first-of-type{border-top:none}
+.presence .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer;list-style:none}
+.presence .top::-webkit-details-marker{display:none}
+.presence .top::after{content:'▾';color:var(--mute);margin-inline-start:6px;transition:transform .2s}
+.presence:not([open]) .top::after{transform:rotate(90deg)}
+.presence[open] .top{margin-bottom:6px}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--line);font-size:14px}
+.prow .pname{font-weight:700;min-width:0}
+.prow .pinfo{margin-inline-start:auto;font-size:13px;color:var(--mute);text-align:left}
+.dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.dot.in{background:#22b35e;box-shadow:0 0 0 3px color-mix(in srgb, #22b35e 25%, transparent);animation:pulse 2s ease-in-out infinite}
+.dot.out{background:#d0493f}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb, #22b35e 25%, transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb, #22b35e 0%, transparent)}}
+@media (prefers-reduced-motion:reduce){.dot.in{animation:none}}
