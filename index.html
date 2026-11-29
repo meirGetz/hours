@@ -105,7 +105,7 @@ header h1{font-size:20px;margin:0;font-weight:800}
 .chip{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;margin-inline-end:4px;background:var(--accent-soft);color:var(--accent)}
 .chip.sick{background:#fdeee0;color:#b45a12}.chip.child{background:#f3e8fb;color:#7b3fb0}
 .chip.vac{background:#e2f4f6;color:#16737f}.chip.course{background:#eef0d9;color:#66701a}
-.chip.parent{background:#fbe9f0;color:#a0365f}.chip.holiday{background:var(--card)3d6;color:#8a5a00}
+.chip.parent{background:#fbe9f0;color:#a0365f}.chip.holiday{background:#fff3d6;color:#8a5a00}
 .open{color:var(--in);font-weight:700}
 .note{color:var(--mute);font-size:12px}
 .overlay{position:fixed;inset:0;background:rgba(20,24,33,.45);display:none;align-items:flex-end;justify-content:center;z-index:27}
@@ -160,15 +160,46 @@ pre.export{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:
 .card{background:color-mix(in srgb, var(--card) 38%, transparent);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
 .card .stat,.card .pill,.card .lv{background:color-mix(in srgb, var(--bg) 35%, transparent)}
 .gear,.nav{background:color-mix(in srgb, var(--card) 45%, transparent)}
+/* ---------- לשוניות ---------- */
+#adminBtn,#gear{display:none!important}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.pane{display:none}
+.pane.on{display:block;animation:paneIn .28s ease-out}
+.pane.on.back{animation-name:paneInBack}
+@keyframes paneIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes paneInBack{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:center;gap:0;
+  background:color-mix(in srgb, var(--card) 78%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;max-width:140px;border:none;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 0;font-family:inherit}
+.tabbar button.on{color:var(--in);font-weight:700}
+.ic{display:block}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.kpis .k{font-size:12px;color:var(--mute)}
+.kpis .v{font-size:22px;font-weight:800}
+.actbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px}
+#mainBtn .ic{margin-bottom:2px}
+/* רשימת ימים: פס התקדמות מול התקן, והיום מודגש */
+.dbar{flex:1;max-width:90px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;align-self:center}
+.dbar i{display:block;height:100%;border-radius:3px;background:var(--in)}
+.dbar i.ot{background:#d9a441}.dbar i.ab{background:#8b7fe0}
+.day.today{background:color-mix(in srgb, var(--in) 14%, transparent);border-radius:12px;border-top-color:transparent}
+/* ---------- זכוכית כהה כשהשמיים כהים (לילה / סערה) ---------- */
+:root[data-sky=dark]{--ink:#eef2f8;--mute:#aab4c4;--line:rgba(255,255,255,.14);--card:#141c2a;--bg:#1b2332;--in-soft:#1d3a2c;--out-soft:#3d2423;--accent-soft:#22305a}
+:root[data-sky=dark] .chip{filter:brightness(.85) saturate(1.2)}
+/* ברקים */
+@keyframes wxBolt{0%,88%,100%{opacity:0}89%,90.5%{opacity:1}90%{opacity:.2}92%{opacity:0}}
+@keyframes wxFlashB{0%,88%,100%{opacity:0}89%{opacity:.4}90%{opacity:.05}90.5%{opacity:.28}92%{opacity:0}}
 </style>
 </head>
 <body>
 
 <header>
   <div><h1>⏱️ דיווח שעות</h1><div id="wxChip"></div></div>
-  <div class="hright"><span id="sync"></span><button class="gear" id="bizBtn" style="display:none;width:auto;padding:0 10px;font-size:14px;font-family:inherit"></button><button class="gear" id="ownerBtn" aria-label="ניהול עסקים" style="display:none">🏛️</button><button class="gear" id="adminBtn" aria-label="ניהול" style="display:none">👑</button><button class="gear" id="gear" aria-label="הגדרות">⚙️</button></div>
+  <div class="hright"><span id="sync"></span><button class="gear" id="bizBtn" style="display:none;width:auto;padding:0 10px;font-size:14px;font-family:inherit"></button><button class="gear" id="ownerBtn" aria-label="ניהול עסקים" style="display:none">🏛️</button><button class="gear" id="adminBtn" aria-label="ניהול" style="display:none">👑</button><button class="gear" id="gear" aria-label="הגדרות" style="display:none">⚙️</button></div>
 </header>
 
+<div class="pane on" id="paneToday">
 <section class="card hero">
   <div class="today-date" id="todayDate"></div>
   <div class="ltr" id="nowClock" style="font-size:15px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums"></div>
@@ -182,7 +213,12 @@ pre.export{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:
     <button class="btn" id="absToday">🗓️ היעדרות</button>
   </div>
 </section>
-
+<section class="card kpis">
+  <div><div class="k">היום מול התקן</div><div class="v ltr" id="kDiff">—</div></div>
+  <div><div class="k">סה״כ החודש</div><div class="v ltr" id="kMonth">—</div></div>
+</section>
+</div>
+<div class="pane" id="paneMonth">
 <section class="card">
   <div class="mhead">
     <button class="nav" id="prevM" aria-label="חודש קודם">→</button>
@@ -193,14 +229,20 @@ pre.export{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:
   <div class="abs-line" id="absLine"></div>
   <div id="leaveBox"></div>
   <div id="moneyBox"></div>
-  <div class="two">
-    <button class="btn primary" id="exportBtn">📤 ייצוא לוואטסאפ</button>
-    <button class="btn" id="restoreBtn">♻️ שחזור מהודעה</button>
+  <div style="display:none">
+    <button id="exportBtn"></button><button id="restoreBtn"></button><button id="csvBtn"></button><button id="calcBtn"></button>
   </div>
-  <button class="btn" id="csvBtn" style="width:100%;margin-bottom:10px">📄 ייצוא CSV ושליחה במייל / וואטסאפ</button>
-  <button class="btn" id="calcBtn" style="width:100%;margin-bottom:10px">🧮 מחשבון שכר</button>
   <div id="days"></div>
+  <button class="btn actbtn" id="actBtn"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg> פעולות: ייצוא, שחזור, CSV, מחשבון שכר</button>
 </section>
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <button class="on" data-tab="paneToday"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span>היום</span></button>
+  <button data-tab="paneMonth"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg><span>החודש</span></button>
+  <button id="tabAdmin" style="display:none"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.9"/></svg><span>ניהול</span></button>
+  <button id="tabSettings"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.9-3.3 2.4-2.4 1 .6 2.3.1 2.6-1z"/><circle cx="12" cy="12" r="3"/></svg><span>הגדרות</span></button>
+</nav>
 
 <div class="overlay" id="ov"><div class="sheet" id="sheet"></div></div>
 <div id="wxLayer" aria-hidden="true"></div>
@@ -258,6 +300,8 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAut
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, collection, onSnapshot, terminate, clearIndexedDbPersistence, Timestamp, query, where, limit, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ---------- constants & helpers ---------- */
+const ICON = {clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',calendar:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/>',users:'<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.9"/>',settings:'<path d="M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.9-3.3 2.4-2.4 1 .6 2.3.1 2.6-1z"/><circle cx="12" cy="12" r="3"/>',login:'<path d="M14 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2"/><path d="M20 12H8l3-3m0 6l-3-3"/>',logout:'<path d="M14 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2"/><path d="M9 12h12l-3-3m0 6l3-3"/>',dots:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'};
+const ic = (n, sz) => `<svg class="ic" width="${sz||22}" height="${sz||22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 const ABS = {
   sick:   {l:'מחלה',     e:'🤒'},
   child:  {l:'מחלת ילד', e:'👶'},
@@ -446,7 +490,11 @@ function loadLocal(){
 }
 function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify(months)); localStorage.setItem(LSS, JSON.stringify(settings)); }catch(e){} }
 function hasLocalSettings(){ try{ return !!localStorage.getItem(LSS); }catch(e){ return false; } }
-let dataReady = false, readyTimer = null;   // הכפתור נעול עם ספינר עד שהדיווחים מגיעים מהשרת
+let dataReady = false, readyTimer = null;
+// קיצור דרך מהאייקון (לחיצה ארוכה): כניסה/יציאה בלי לפתוח את האפליקציה ידנית
+let pendingToggle = new URLSearchParams(location.search).get('action') === 'toggle';
+if(pendingToggle) history.replaceState(null, '', location.pathname + location.hash);
+function runPendingToggle(){ if(pendingToggle && dataReady && uid){ pendingToggle = false; $('mainBtn').onclick(); } }   // הכפתור נעול עם ספינר עד שהדיווחים מגיעים מהשרת
 let fdb = null, auth = null, uid = null, currentUser = null, unsub = null, unsubLeave = null, unsubPending = null;
 // ---- עסקים: כל הנתונים של עסק נמצאים תחת businesses/<bid>
 let bid = null, bizName = '', myBiz = [], isPlatform = false;
@@ -475,7 +523,7 @@ if(!configured){
   onAuthStateChanged(auth, async user => {
     if(unsub){ unsub(); unsub = null; }
     blockedMode = false; $('gBtn').textContent = 'התחברות עם Google'; if(unsubPending && !user){ unsubPending(); unsubPending = null; }
-    if(!user){ dataReady = false; clearTimeout(readyTimer); bid = null; myBiz = []; isPlatform = false; $('bizBtn').style.display = 'none'; $('ownerBtn').style.display = 'none'; $('joinBox').style.display = 'none'; $('ownerBtn2').style.display = 'none'; $('switchBtn2').style.display = 'none'; if(unsubLeave){ unsubLeave(); unsubLeave = null; } myLeave = null; uid = null; currentUser = null; isAdmin = false; isSuper = false; isManager = false; $('loginTxt').textContent = 'התחבר עם חשבון Google, והדיווחים שלך יישמרו בענן בכל מכשיר ולתמיד.'; $('adminBtn').style.display = 'none'; $('adminView').classList.remove('show'); months = {}; settings = DEFAULT_SETTINGS(); render(); setSync(''); showLogin(true); return; }
+    if(!user){ dataReady = false; clearTimeout(readyTimer); bid = null; myBiz = []; isPlatform = false; $('bizBtn').style.display = 'none'; $('ownerBtn').style.display = 'none'; $('joinBox').style.display = 'none'; $('ownerBtn2').style.display = 'none'; $('switchBtn2').style.display = 'none'; if(unsubLeave){ unsubLeave(); unsubLeave = null; } myLeave = null; uid = null; currentUser = null; isAdmin = false; isSuper = false; isManager = false; $('loginTxt').textContent = 'התחבר עם חשבון Google, והדיווחים שלך יישמרו בענן בכל מכשיר ולתמיד.'; $('adminBtn').style.display = 'none'; $('tabAdmin').style.display = 'none'; $('adminView').classList.remove('show'); months = {}; settings = DEFAULT_SETTINGS(); render(); setSync(''); showLogin(true); return; }
     // ---- בעל המערכת, ורשימת העסקים שהמשתמש חבר בהם
     uid = null; currentUser = user;
     $('joinBox').style.display = 'none'; $('ownerBtn2').style.display = 'none'; $('switchBtn2').style.display = 'none';
@@ -536,7 +584,7 @@ if(!configured){
     setSync('⏳ מסתנכרן…');
     let first = true;
     dataReady = false; clearTimeout(readyTimer);
-    readyTimer = setTimeout(() => { if(!dataReady){ dataReady = true; setSync('📴 מציג נתונים שמורים – יתעדכן כשיהיה חיבור'); render(); } }, 8000);
+    readyTimer = setTimeout(() => { if(!dataReady){ dataReady = true; setSync('📴 מציג נתונים שמורים – יתעדכן כשיהיה חיבור'); render(); runPendingToggle(); } }, 8000);
     unsub = onSnapshot(collection(fdb, ...BP(), 'users', uid, 'data'), {includeMetadataChanges:true}, snap => {
       if(!snap.metadata.fromCache){ dataReady = true; clearTimeout(readyTimer); }
       const remote = {}; let rs = null;
@@ -554,6 +602,7 @@ if(!configured){
       saveLocal();
       setSync(snap.metadata.fromCache ? '📴 אין חיבור – יסונכרן אחר כך' : (snap.metadata.hasPendingWrites ? '⏳ שומר…' : '☁️ שמור בענן'));
       render();
+      runPendingToggle();
     }, err => setSync('⚠️ ' + (err.code || 'שגיאת חיבור')));
   });
 }
@@ -579,6 +628,7 @@ $('mainBtn').onclick = () => {
     const day = JSON.parse(JSON.stringify(getDay(open.dk)));
     day.s[open.idx].o = t;
     setDay(open.dk, day, 'out');
+    try{ navigator.vibrate && navigator.vibrate([25, 60, 25]); }catch(e){}
     toast('👋 יציאה נרשמה ב-' + t);
     renderProj();
   } else {
@@ -588,6 +638,7 @@ $('mainBtn').onclick = () => {
     if(pendingProj){ ss.c = pendingProj.customer; ss.t = pendingProj.task; setPending(null); }
     day.s.push(ss);
     setDay(today, day, 'in');
+    try{ navigator.vibrate && navigator.vibrate(35); }catch(e){}
     toast('✅ כניסה נרשמה ב-' + t);
   }
   render();
@@ -647,11 +698,11 @@ function renderHero(){
   const open = findOpen();
   if(open){
     const s = getDay(open.dk).s[open.idx];
-    btn.className = 'out'; btn.innerHTML = 'יציאה<small>לחץ בסוף העבודה</small>';
+    btn.className = 'out'; btn.innerHTML = ic('logout', 28) + 'יציאה<small>לחץ בסוף העבודה</small>';
     $('status').innerHTML = `🟢 בעבודה מאז <b class="ltr">${s.i}</b>` + (open.dk!==today ? ` (${dayLabel(open.dk)})` : '');
     $('elapsed').textContent = fmt(sessMin(s, open.dk));
   } else {
-    btn.className = 'in'; btn.innerHTML = 'כניסה<small>לחץ כשאתה מתחיל</small>';
+    btn.className = 'in'; btn.innerHTML = ic('login', 28) + 'כניסה<small>לחץ כשאתה מתחיל</small>';
     $('status').textContent = '⚪ לא בעבודה כרגע';
     $('elapsed').textContent = '';
   }
@@ -719,9 +770,12 @@ function renderMonth(){
     const pl = s => sessProj(s) ? ` <span class="chip ltr" style="background:#eef2f6;color:#455">${esc(optLabel(sessProj(s)))}</span>` : '';
     const sess = (day.s||[]).map(s => (s.o ? `<span class="ltr">${s.i}–${s.o}</span>` : `<span class="ltr open">${s.i}–…</span>`) + pl(s)).join(' · ');
     const tot = totalMin(day,dk), diff = tot - stdFor(dk);
-    html += `<div class="day${wk}" data-dk="${dk}">
+    const stdD = stdFor(dk) || absDayMin(dk), frac = Math.min(1, stdD ? tot / stdD : 0);
+    const barCls = diff > 0 && stdFor(dk) ? 'ot' : (!workMin(day, dk) && day.a ? 'ab' : '');
+    html += `<div class="day${wk}${dk === today ? ' today' : ''}" data-dk="${dk}">
       <div class="d">${DOW[dow]}<small>${pad(d)}/${pad(m)}</small></div>
-      <div class="mid">${absChip(day.a)}${day.f ? '<span class="chip">📎</span>' : ''}${day.r ? '<span class="chip">🪖 מילואים</span>' : ''}${day.e ? '<span class="chip" style="background:var(--card)3d6;color:#8a5a00">✏️</span>' : ''}${sess}${day.n?`<div class="note">${esc(day.n)}</div>`:''}</div>
+      <div class="mid">${absChip(day.a)}${day.f ? '<span class="chip">📎</span>' : ''}${day.r ? '<span class="chip">🪖 מילואים</span>' : ''}${day.e ? '<span class="chip" style="background:#fff3d6;color:#8a5a00">✏️</span>' : ''}${sess}${day.n?`<div class="note">${esc(day.n)}</div>`:''}</div>
+      <div class="dbar"><i class="${barCls}" style="width:${Math.round(frac * 100)}%"></i></div>
       <div class="tot ltr">${fmt(tot)}<small class="${diff<0?'neg':'pos'}">${fmt(diff,true)}</small></div></div>`;
   }
   if(!html) html = '<div class="note" style="text-align:center;padding:14px">אין עדיין ימים בחודש הזה</div>';
@@ -730,7 +784,15 @@ function renderMonth(){
 $('days').onclick = e => { const r = e.target.closest('.day'); if(r) openEdit(r.dataset.dk); };
 $('leaveBox').onclick = e => { if(e.target.closest('[data-set]')) openSettings(); };
 
-function render(){ renderHero(); renderProj(); renderMonth(); }
+function renderKpis(){
+  const t = dateKey(new Date()), d = getDay(t);
+  const kd = $('kDiff'), km = $('kMonth'); if(!kd) return;
+  if(!dataReady){ kd.textContent = '—'; km.textContent = '—'; return; }
+  if(d){ const df = totalMin(d, t) - stdFor(t); kd.textContent = fmt(df, true); kd.className = 'v ltr ' + (df < 0 ? 'neg' : 'pos'); }
+  else { kd.textContent = '—'; kd.className = 'v ltr'; }
+  km.textContent = fmt(monthStats(monthOf(t)).total);
+}
+function render(){ renderHero(); renderProj(); renderMonth(); renderKpis(); }
 
 $('prevM').onclick = () => { const [y,m]=viewMonth.split('-').map(Number); viewMonth=dateKey(new Date(y,m-2,1)).slice(0,7); renderMonth(); };
 $('nextM').onclick = () => { const [y,m]=viewMonth.split('-').map(Number); viewMonth=dateKey(new Date(y,m,1)).slice(0,7); renderMonth(); };
@@ -1095,6 +1157,7 @@ async function checkAdmin(user){
   }
   isAdmin = isSuper || isManager;
   $('adminBtn').style.display = isAdmin ? '' : 'none';
+  $('tabAdmin').style.display = isAdmin ? '' : 'none';
   ['aNsSet', 'aOrg', 'aAdmins'].forEach(id => { if($(id)) $(id).style.display = isSuper ? '' : 'none'; });
   $('aRole').textContent = (bizName ? bizName + ' · ' : '') + (isSuper ? 'אדמין העסק – רואה את כל העובדים בעסק' : isManager ? 'מנהל – רואה רק את העובדים שתחתיך' : '');
 }
@@ -1206,14 +1269,14 @@ function renderAdmin(){
   const pending = isSuper ? team.filter(u => !u.org && u.uid !== uid) : [];
   const sel = selectedUsers();
   let h = '';
-  if(pending.length) h += `<button class="btn" id="aPend" style="width:100%;margin-bottom:10px;background:var(--card)3d6;border-color:#f0d89a;color:#8a5a00">⏳ ${pending.length} ממתינים לאישור – לחץ לאישור ושיבוץ</button>`;
+  if(pending.length) h += `<button class="btn" id="aPend" style="width:100%;margin-bottom:10px;background:#fff3d6;border-color:#f0d89a;color:#8a5a00">⏳ ${pending.length} ממתינים לאישור – לחץ לאישור ושיבוץ</button>`;
   if(!team.length) h += '<div class="card note" style="text-align:center">עדיין אין משתמשים</div>';
   if(sel.length > 1) h += sumHtml(`כל העובדים (${sel.length})`, sumRows(rows), '', 'all');
   sel.forEach(u => {
     const y = today.slice(0,4);
     const yu = withUser(u, () => `🏖️ חופש ${fmtD(usedCount('vac', y + '-01-01', today))} · 🤒 מחלה ${fmtD(usedCount('sick', y + '-01-01', today))}`);
     const mgr = u.org && u.org.manager ? (team.find(x => x.uid === u.org.manager) || {}).name || 'מנהל' : '';
-    const badges = (!u.org && u.uid !== uid ? ' <span class="chip" style="background:var(--card)3d6;color:#8a5a00">⏳ ממתין</span>' : '') + (u.org && u.org.blocked ? ' <span class="chip" style="background:var(--out-soft);color:var(--out)">⛔ חסום</span>' : '') + (mgr ? ` <span class="chip">👤 ${esc(mgr)}</span>` : '');
+    const badges = (!u.org && u.uid !== uid ? ' <span class="chip" style="background:#fff3d6;color:#8a5a00">⏳ ממתין</span>' : '') + (u.org && u.org.blocked ? ' <span class="chip" style="background:var(--out-soft);color:var(--out)">⛔ חסום</span>' : '') + (mgr ? ` <span class="chip">👤 ${esc(mgr)}</span>` : '');
     h += sumHtml(`${esc(u.name)}${badges} <span class="note ltr">${esc(u.email)}</span>`, sumRows(rows.filter(r => r.u === u)), `<br>נוצלו מתחילת ${y} – ${yu}`);
   });
   h += `<section class="card"><div class="note" style="margin-bottom:4px">${rows.length} ימים${rows.length > 500 ? ' (מוצגים 500 הראשונים – לכל השאר יש ייצוא לאקסל)' : ''}</div>`;
@@ -1221,7 +1284,7 @@ function renderAdmin(){
     const d = parseDK(r.dk), diff = r.tot - r.std;
     const sess = (r.d.s || []).map(s => s.o ? `<span class="ltr">${s.i}–${s.o}</span>` : `<span class="ltr open">${s.i}–…</span>`).join(' · ');
     h += `<div class="arow"><div class="who">${esc(r.u.name)}<small>${DOW[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${String(d.getFullYear()).slice(2)}</small></div>
-      <div class="mid">${absChip(r.d.a)}${r.d.f ? `<button class="chip" data-att="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer">📎 אישור</button>` : ''}${r.d.r ? '<span class="chip">🪖 מילואים</span>' : ''}${r.d.e ? `<button class="chip" data-hist="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer;background:var(--card)3d6;color:#8a5a00">✏️ תוקן בדיעבד</button>` : `<button class="chip" data-hist="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer;background:none;color:var(--mute)">🕓</button>`}${sess}${r.d.n ? `<div class="note">${esc(r.d.n)}</div>` : ''}</div>
+      <div class="mid">${absChip(r.d.a)}${r.d.f ? `<button class="chip" data-att="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer">📎 אישור</button>` : ''}${r.d.r ? '<span class="chip">🪖 מילואים</span>' : ''}${r.d.e ? `<button class="chip" data-hist="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer;background:#fff3d6;color:#8a5a00">✏️ תוקן בדיעבד</button>` : `<button class="chip" data-hist="${esc(r.u.uid)}|${r.dk}" style="border:none;cursor:pointer;background:none;color:var(--mute)">🕓</button>`}${sess}${r.d.n ? `<div class="note">${esc(r.d.n)}</div>` : ''}</div>
       <div class="tot ltr">${fmt(r.tot)}<small class="${diff<0?'neg':'pos'}">${fmt(diff,true)}</small></div></div>`;
   });
   if(!rows.length) h += '<div class="note" style="text-align:center;padding:14px">אין ימים שמתאימים לסינון</div>';
@@ -1309,7 +1372,7 @@ function openOrg(){
     sheet.innerHTML = `<h3>🌳 מבנה ארגוני וחסימות</h3>
       <div class="hint">עובדים חדשים מופיעים כ"⏳ ממתין לאישור" ולא יכולים לדווח עד שתאשר אותם (או תבחר להם מנהל) ותשמור. דחייה = חסימה. לכל עובד בוחרים מנהל ישיר. כל מנהל רואה את כל מי שמתחתיו בעץ, כולל העובדים של המנהלים שלו, ולא רואה אף אחד אחר. אדמין העסק רואה את כולם. עובד חסום לא יכול להיכנס לאפליקציה; הנתונים שלו נשמרים.</div>
       ${rows.map(({u, depth, loop}) => `<div class="emp" style="margin-top:8px;margin-inline-start:${Math.min(depth, 6) * 16}px;${st[u.uid].blocked ? 'opacity:.6' : ''}">
-        <div class="top"><span>${depth ? '↳ ' : ''}${esc(u.name)}${loop ? ' <span class="chip" style="background:var(--out-soft);color:var(--out)">⚠️ לולאה</span>' : ''}${!st[u.uid].approved ? ' <span class="chip" style="background:var(--card)3d6;color:#8a5a00">⏳ ממתין לאישור</span>' : ''}</span><span class="note ltr">${esc(u.email)}</span></div>
+        <div class="top"><span>${depth ? '↳ ' : ''}${esc(u.name)}${loop ? ' <span class="chip" style="background:var(--out-soft);color:var(--out)">⚠️ לולאה</span>' : ''}${!st[u.uid].approved ? ' <span class="chip" style="background:#fff3d6;color:#8a5a00">⏳ ממתין לאישור</span>' : ''}</span><span class="note ltr">${esc(u.email)}</span></div>
         ${!st[u.uid].approved ? `<div class="two" style="margin:8px 0 0"><button class="btn primary" data-apr="${esc(u.uid)}">✅ אישור</button><button class="btn danger" data-rej="${esc(u.uid)}">⛔ דחייה</button></div>` : ''}
         <div class="grid2" style="grid-template-columns:1fr auto;align-items:end;margin-top:6px">
           <div class="fld"><label>מנהל ישיר</label><select data-mgr="${esc(u.uid)}" style="width:100%;font-size:15px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
@@ -2019,7 +2082,7 @@ const WX_SCENES = {
   clear: {n:'בהיר', sky:'#fdf6e3', dark:'#1e2430'},
   cloud: {n:'מעונן', sky:'#e9edf2', dark:'#1b2129'},
   rain:  {n:'גשם', sky:'#dde4ec', dark:'#161d26'},
-  storm: {n:'סופת רעמים', sky:'#c9d0da', dark:'#12171f'},
+  storm: {n:'סופת רעמים', sky:'#5b6574', dark:'#12171f'},
   snow:  {n:'שלג', sky:'#eef3f8', dark:'#1b222c'},
   fog:   {n:'ערפל', sky:'#eceeef', dark:'#1c1f22'},
   night: {n:'לילה', sky:'#1c2433', dark:'#111826'}
@@ -2040,19 +2103,25 @@ function drawScene(k){
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   const sc = WX_SCENES[k] || WX_SCENES.clear;
   document.documentElement.style.setProperty('--sky', dark ? sc.dark : sc.sky);
+  if(k === 'night' || k === 'storm') document.documentElement.setAttribute('data-sky', 'dark'); else document.documentElement.removeAttribute('data-sky');
   const W = Math.max(360, innerWidth), H = Math.max(600, innerHeight);
   let h = '';
   if(k === 'clear') h = `<div style="top:-60px;left:-60px;width:220px;height:220px;border-radius:50%;background:rgba(245,184,0,${dark ? .18 : .32});animation:wxSun 6s ease-in-out infinite"></div>` + cloudEl(H * .6, 120, .6, 70, 25);
-  if(k === 'cloud' || k === 'rain' || k === 'storm') for(let i = 0; i < 6; i++) h += cloudEl(rnd(10, H * .4), rnd(110, 190), dark ? .12 : (k === 'cloud' ? .95 : .8), rnd(40, 70), rnd(0, 60));
+  if(k === 'cloud' || k === 'rain') for(let i = 0; i < 6; i++) h += cloudEl(rnd(10, H * .4), rnd(110, 190), dark ? .12 : (k === 'cloud' ? .95 : .8), rnd(40, 70), rnd(0, 60));
+  if(k === 'storm') for(let i = 0; i < 6; i++) h += cloudEl(rnd(10, H * .35), rnd(120, 200), .5, rnd(40, 70), rnd(0, 60)).replace('fill="#fff"', 'fill="#9aa3b0"');
   if(k === 'rain' || k === 'storm') for(let i = 0; i < (k === 'storm' ? 70 : 45); i++) h += `<div style="left:${rnd(0, W)}px;top:0;width:1.5px;height:${rnd(12, 20)}px;border-radius:2px;background:rgba(${dark ? '160,190,230,.35' : '60,90,130,.35'});animation:wxDrop ${rnd(.7, 1.2)}s linear infinite;animation-delay:-${rnd(0, 1.2)}s"></div>`;
-  if(k === 'storm') h += `<div style="inset:0;background:#fff;animation:wxFlash 8s linear infinite"></div>`;
+  if(k === 'storm'){
+    const bolt = (x, w, dur, del) => `<svg style="left:${x}px;top:0;width:${w}px;height:${Math.round(H * .55)}px;opacity:0;animation:wxBolt ${dur}s linear infinite;animation-delay:-${del}s" viewBox="0 0 60 330" preserveAspectRatio="none"><path d="M34 0 L18 110 L36 112 L14 220 L30 222 L8 330" fill="none" stroke="#fff6c2" stroke-width="4" stroke-linejoin="round"/><path d="M34 0 L18 110 L36 112 L14 220 L30 222 L8 330" fill="none" stroke="#fffdf0" stroke-width="1.5" stroke-linejoin="round"/><path d="M18 110 L4 160 M14 220 L40 260" fill="none" stroke="#fff6c2" stroke-width="2"/></svg>`;
+    const flash = (dur, del) => `<div style="inset:0;background:#fff;opacity:0;animation:wxFlashB ${dur}s linear infinite;animation-delay:-${del}s"></div>`;
+    h += bolt(W * .6, 46, 6, 0) + flash(6, 0) + bolt(W * .15, 36, 7.5, 2.7) + flash(7.5, 2.7);
+  }
   if(k === 'snow') for(let i = 0; i < 50; i++){ const z = rnd(3, 7); h += `<div style="left:${rnd(0, W)}px;top:0;width:${z}px;height:${z}px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(120,140,170,.35);animation:wxSnow ${rnd(7, 13)}s linear infinite;animation-delay:-${rnd(0, 13)}s"></div>`; }
   if(k === 'fog') for(let i = 0; i < 6; i++) h += `<div style="left:-60px;right:-60px;top:${60 + i * H / 6}px;height:46px;border-radius:30px;background:rgba(255,255,255,${dark ? .06 : .75});animation:wxFog ${rnd(10, 16)}s ease-in-out infinite;animation-delay:-${rnd(0, 10)}s"></div>`;
   if(k === 'night'){ h = `<div style="top:30px;left:34px;width:62px;height:62px;border-radius:50%;background:#f3e9c6;opacity:.85;animation:wxSun 7s ease-in-out infinite"></div>`;
     for(let i = 0; i < 50; i++){ const z = rnd(1.5, 3); h += `<div style="left:${rnd(0, W)}px;top:${rnd(0, H)}px;width:${z}px;height:${z}px;border-radius:50%;background:#fff;animation:wxTw ${rnd(2, 5)}s ease-in-out infinite;animation-delay:-${rnd(0, 5)}s"></div>`; } }
   L.innerHTML = h;
 }
-function wxOff(){ const L = $('wxLayer'); if(L) L.innerHTML = ''; document.documentElement.style.removeProperty('--sky'); $('wxChip').textContent = ''; }
+function wxOff(){ const L = $('wxLayer'); if(L) L.innerHTML = ''; document.documentElement.style.removeProperty('--sky'); document.documentElement.removeAttribute('data-sky'); $('wxChip').textContent = ''; }
 async function wxFetch(lat, lon){
   const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&timezone=auto`);
   if(!r.ok) throw new Error('weather ' + r.status);
@@ -2092,6 +2161,36 @@ async function wxCitySearch(q){
   return (j.results || []).map(x => ({name: str(x.name, 40), area: str(x.admin1 || x.country || '', 40), lat: Math.round(x.latitude * 10) / 10, lon: Math.round(x.longitude * 10) / 10}));
 }
 
+
+/* ---------- לשוניות ותפריט פעולות ---------- */
+const TAB_ORDER = ['paneToday', 'paneMonth'];
+function showTab(id){
+  const cur = document.querySelector('.pane.on');
+  if(cur && cur.id === id) return;
+  const back = cur && TAB_ORDER.indexOf(id) < TAB_ORDER.indexOf(cur.id);
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('on', 'back'));
+  const p = $(id); p.classList.add('on'); if(back) p.classList.add('back');
+  document.querySelectorAll('#tabbar [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#tabbar [data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$('tabAdmin').onclick = () => openAdmin(false);
+$('tabSettings').onclick = () => openSettings();
+$('actBtn').onclick = () => {
+  sheet.innerHTML = `<h3>פעולות</h3>
+    <div class="seg" style="flex-direction:column;align-items:stretch">
+      <button data-a="exportBtn" style="text-align:right;border-radius:12px">📤 ייצוא החודש לוואטסאפ</button>
+      <button data-a="csvBtn" style="text-align:right;border-radius:12px">📄 ייצוא CSV ושליחה במייל / וואטסאפ</button>
+      <button data-a="restoreBtn" style="text-align:right;border-radius:12px">♻️ שחזור מהודעה</button>
+      <button data-a="calcBtn" style="text-align:right;border-radius:12px">🧮 מחשבון שכר</button>
+    </div>
+    <div class="actions"><button class="btn" id="aX">סגירה</button></div>`;
+  sheet.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { closeSheet(); $(b.dataset.a).click(); });
+  $('aX').onclick = closeSheet;
+  showSheet();
+};
+if(location.hash === '#month') showTab('paneMonth');
+
 /* ---------- start ---------- */
 render();
 
@@ -2101,7 +2200,8 @@ function tick(){
   $('nowClock').textContent = pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds());
   if(!dataReady) return;
   const open = findOpen();
-  if(open){ const s = getDay(open.dk).s[open.idx]; if(s) $('elapsed').textContent = fmt(sessMin(s, open.dk)); }   // זמן הנוכחות בשעות ודקות – בלי שניות
+  if(open){ const s = getDay(open.dk).s[open.idx]; if(s) $('elapsed').textContent = fmt(sessMin(s, open.dk)); }
+  if(n.getSeconds() === 0) renderKpis();   // זמן הנוכחות בשעות ודקות – בלי שניות
 }
 
 setInterval(renderHero, 15000);
