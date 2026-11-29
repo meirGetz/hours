@@ -1,5 +1,5 @@
 // Lets the app open without internet. Always tries the newest version first (network first, cache as fallback).
-const CACHE = 'hours-v13';
+const CACHE = 'hours-v14';
 const SHELL = [
   './',
   './index.html',
@@ -101,7 +101,9 @@ self.addEventListener('fetch', e => {
   const sdk = u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/');
   if (!ours && !sdk) return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    // no-cache: always ask the server whether the file changed (cheap 304 when it didn't),
+    // so the browser never mixes old and new modules after an update
+    fetch(e.request, ours ? {cache: 'no-cache'} : undefined).then(r => {
       if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }
       return r;
     }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || (ours ? caches.match('./index.html') : undefined)))
