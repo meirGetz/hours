@@ -19,6 +19,20 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font,Heebo),system-ui,sans-serif}
+html{background:var(--sky,var(--bg));transition:background 1.2s}
+body{background:transparent}
+#wxLayer{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#wxLayer *{position:absolute}
+.card{background:color-mix(in srgb, var(--card) 92%, transparent)}
+#wxChip{font-size:12px;color:var(--mute);white-space:nowrap}
+@keyframes wxSun{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.12);opacity:.85}}
+@keyframes wxCloud{0%{transform:translateX(-200px)}100%{transform:translateX(110vw)}}
+@keyframes wxDrop{0%{transform:translate(0,-30px)}100%{transform:translate(-40px,110vh)}}
+@keyframes wxSnow{0%{transform:translate(0,-20px)}50%{transform:translate(20px,55vh)}100%{transform:translate(-8px,110vh)}}
+@keyframes wxFlash{0%,93%,100%{opacity:0}94%{opacity:.5}95%{opacity:0}96.5%{opacity:.3}}
+@keyframes wxFog{0%,100%{transform:translateX(-30px)}50%{transform:translateX(30px)}}
+@keyframes wxTw{0%,100%{opacity:.25}50%{opacity:.9}}
+@media (prefers-reduced-motion:reduce){#wxLayer *{animation:none!important}}
 body{zoom:var(--zoom,1)}
 input,select,textarea{color:var(--ink)}
 /* מצב כהה */
@@ -46,11 +60,11 @@ header h1{font-size:20px;margin:0;font-weight:800}
   box-shadow:0 10px 30px -8px rgba(0,0,0,.35);transition:transform .1s,background .2s;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto;gap:2px}
 #mainBtn:active{transform:scale(.96)}
 #mainBtn.in{background:var(--in)} #mainBtn.out{background:var(--out)}
-#mainBtn.loading{background:var(--mute);cursor:wait}
-.spin{width:48px;height:48px;border:5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .9s linear infinite;margin-bottom:6px}
+#mainBtn.loading{background:#f5b800;color:#2b2200;cursor:wait}
+.spin{width:48px;height:48px;border:5px solid rgba(43,34,0,.2);border-top-color:#2b2200;border-radius:50%;animation:spin .9s linear infinite;margin-bottom:6px}
 @keyframes spin{to{transform:rotate(360deg)}}
 #mainBtn small{font-size:14px;font-weight:500;opacity:.9}
-.elapsed{font-size:34px;font-weight:800;margin-top:14px;letter-spacing:.5px}
+.elapsed{font-size:34px;font-weight:800;margin-top:14px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
 .today-sum{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 .pill{background:var(--bg);border-radius:999px;padding:5px 11px;font-size:13px}
 .row-btns{display:flex;gap:8px;margin-top:16px}
@@ -148,12 +162,13 @@ pre.export{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:
 <body>
 
 <header>
-  <h1>⏱️ דיווח שעות</h1>
+  <div><h1>⏱️ דיווח שעות</h1><div id="wxChip"></div></div>
   <div class="hright"><span id="sync"></span><button class="gear" id="bizBtn" style="display:none;width:auto;padding:0 10px;font-size:14px;font-family:inherit"></button><button class="gear" id="ownerBtn" aria-label="ניהול עסקים" style="display:none">🏛️</button><button class="gear" id="adminBtn" aria-label="ניהול" style="display:none">👑</button><button class="gear" id="gear" aria-label="הגדרות">⚙️</button></div>
 </header>
 
 <section class="card hero">
   <div class="today-date" id="todayDate"></div>
+  <div class="ltr" id="nowClock" style="font-size:15px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums"></div>
   <div class="status" id="status"></div>
   <button id="mainBtn" class="in">כניסה</button>
   <div class="elapsed ltr" id="elapsed"></div>
@@ -185,6 +200,7 @@ pre.export{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:
 </section>
 
 <div class="overlay" id="ov"><div class="sheet" id="sheet"></div></div>
+<div id="wxLayer" aria-hidden="true"></div>
 <div class="toast" id="toast"></div>
 <div class="admin" id="adminView"><div class="inner">
   <header><div><h1>👑 ניהול</h1><div class="note" id="aRole"></div></div><div class="hright"><button class="gear" id="aRefresh" aria-label="רענון">🔄</button><button class="gear" id="aClose" aria-label="סגירה">✕</button></div></header>
@@ -1946,7 +1962,7 @@ function isDarkHex(hex){ const c = [1,3,5].map(i => parseInt(hex.slice(i, i + 2)
   return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] < .4; }
 const FONTS = {Heebo:'Heebo', Assistant:'Assistant', Rubik:'Rubik', 'Varela Round':'Varela Round', system:'system-ui'};
 const SIZES = {s:0.92, m:1, l:1.1, xl:1.22};
-const LOOK_DEFAULT = {theme:'light', frame:FRAME_DEFAULT, font:'Heebo', size:'m'};
+const LOOK_DEFAULT = {theme:'light', frame:FRAME_DEFAULT, font:'Heebo', size:'m', wx:'auto'};
 function loadLook(){ try{ return Object.assign({}, LOOK_DEFAULT, JSON.parse(localStorage.getItem(LOOK_KEY) || '{}')); }catch(e){ return {...LOOK_DEFAULT}; } }
 function applyLook(l){
   const r = document.documentElement;
@@ -1959,7 +1975,7 @@ function applyLook(l){
   r.style.setProperty('--zoom', SIZES[l.size] || 1);
   const tc = document.querySelector('meta[name=theme-color]'); if(tc) tc.setAttribute('content', fr);
 }
-function saveLook(l){ try{ localStorage.setItem(LOOK_KEY, JSON.stringify(l)); }catch(e){} applyLook(l); }
+function saveLook(l){ try{ localStorage.setItem(LOOK_KEY, JSON.stringify(l)); }catch(e){} applyLook(l); if(l.wx !== 'off'){ const st = wxLoad(); if(st.scene) drawScene(st.scene); } }
 try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyLook(loadLook())); }catch(e){}
 function openLook(){
   const l = loadLook();
@@ -1967,20 +1983,129 @@ function openLook(){
   sheet.innerHTML = `<h3>🎨 נראות</h3>
     <div class="hint">השינויים חלים רק על המכשיר הזה, ונשמרים בו.</div>
     <div class="lbl">מצב תצוגה</div>${seg('lkTheme', [['light','☀️ בהיר'],['dark','🌙 כהה'],['auto','🔄 לפי המכשיר']], l.theme)}
+    <div class="lbl">רקע לפי מזג האוויר</div>${seg('lkWx', [['auto','לפי המיקום שלי'],['city','לפי עיר'],['off','כבוי']], l.wx)}
+    ${l.wx === 'city' ? `<div class="grid2" style="grid-template-columns:1fr auto;margin-top:8px"><input id="wxQ" placeholder="שם העיר" value="${esc((wxLoad().city || {}).name || '')}" style="font-size:15px;padding:9px;border:1px solid var(--line);border-radius:10px;font-family:inherit"><button class="btn" id="wxGo">חיפוש</button></div><div id="wxRes"></div>` : ''}
+    <div class="hint" style="margin-top:6px">${l.wx === 'auto' ? 'המיקום מעוגל לאזור כללי (כ-10 ק"מ), נשלח רק לשירות מזג האוויר ולא נשמר אצלנו. בפעם הראשונה הטלפון ישאל אם לאשר.' : l.wx === 'city' ? 'בחר עיר, והרקע יתאים למזג האוויר בה.' : 'רקע רגיל, בלי מזג אוויר.'}</div>
     <div class="lbl">גופן</div>${seg('lkFont', Object.keys(FONTS).map(f => [f, `<span style="font-family:'${FONTS[f]}'">${f === 'system' ? 'גופן המכשיר' : 'אבגד ' + f}</span>`]), l.font)}
     <div class="lbl">גודל טקסט</div>${seg('lkSize', [['s','קטן'],['m','רגיל'],['l','גדול'],['xl','גדול מאוד']], l.size)}
     <div class="actions"><button class="btn" id="lkReset">איפוס לברירת המחדל</button><button class="btn primary" id="lkX">סיום</button></div>`;
   const bind = (id, key) => $(id).querySelectorAll('[data-v]').forEach(b => b.onclick = () => { l[key] = b.dataset.v; saveLook(l); openLook(); });
   bind('lkTheme', 'theme'); bind('lkFont', 'font'); bind('lkSize', 'size');
+  $('lkWx').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { l.wx = b.dataset.v; saveLook(l); wxUpdate(true); openLook(); });
+  if($('wxGo')) $('wxGo').onclick = async () => {
+    const q = $('wxQ').value.trim(); if(!q) return;
+    $('wxRes').innerHTML = '<div class="note">מחפש…</div>';
+    try{
+      const list = await wxCitySearch(q);
+      $('wxRes').innerHTML = list.length ? '<div class="seg" style="flex-direction:column;align-items:stretch;margin-top:6px">' + list.map((c, i) => `<button data-ci="${i}" style="text-align:right;border-radius:10px">${esc(c.name)} <span class="note">${esc(c.area)}</span></button>`).join('') + '</div>' : '<div class="note">לא נמצאה עיר בשם הזה</div>';
+      $('wxRes').querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { const c = list[+b.dataset.ci]; wxSave(Object.assign(wxLoad(), {city: c, ts: 0})); wxUpdate(true); openLook(); toast('📍 ' + c.name); });
+    }catch(e){ $('wxRes').innerHTML = '<div class="note">אין חיבור לשירות מזג האוויר</div>'; }
+  };
   $('lkReset').onclick = () => { saveLook({...LOOK_DEFAULT}); openLook(); };
   $('lkX').onclick = closeSheet;
   showSheet();
 }
 applyLook(loadLook());
 
+
+/* ---------- 🌦️ רקע לפי מזג האוויר ----------
+   מיקום כללי בלבד: הקואורדינטות מעוגלות לכ-10 ק"מ, נשלחות רק ל-Open-Meteo (חינמי, בלי מפתח),
+   ונשמרות רק במכשיר. שום דבר מזה לא נשמר ב-Firebase. */
+const WX_KEY = 'hours.wx.v1';
+const WX_SCENES = {
+  clear: {n:'בהיר', sky:'#fdf6e3', dark:'#1e2430'},
+  cloud: {n:'מעונן', sky:'#e9edf2', dark:'#1b2129'},
+  rain:  {n:'גשם', sky:'#dde4ec', dark:'#161d26'},
+  storm: {n:'סופת רעמים', sky:'#c9d0da', dark:'#12171f'},
+  snow:  {n:'שלג', sky:'#eef3f8', dark:'#1b222c'},
+  fog:   {n:'ערפל', sky:'#eceeef', dark:'#1c1f22'},
+  night: {n:'לילה', sky:'#1c2433', dark:'#111826'}
+};
+function wxScene(code, isDay){
+  let k = code <= 1 ? 'clear' : code <= 3 ? 'cloud' : code <= 48 ? 'fog' : code <= 67 ? 'rain' : code <= 77 ? 'snow' : code <= 82 ? 'rain' : code <= 86 ? 'snow' : 'storm';
+  if(!isDay && (k === 'clear' || k === 'cloud')) k = 'night';
+  return k;
+}
+function wxLoad(){ try{ return JSON.parse(localStorage.getItem(WX_KEY) || '{}'); }catch(e){ return {}; } }
+function wxSave(o){ try{ localStorage.setItem(WX_KEY, JSON.stringify(o)); }catch(e){} }
+const rnd = (a, b) => a + Math.random() * (b - a);
+function cloudEl(top, w, op, dur, del){
+  return `<svg style="left:0;top:${top}px;width:${w}px;animation:wxCloud ${dur}s linear infinite;animation-delay:-${del}s" viewBox="0 0 120 50"><g fill="#fff" opacity="${op}"><ellipse cx="40" cy="32" rx="34" ry="16"/><ellipse cx="70" cy="24" rx="30" ry="20"/><ellipse cx="92" cy="34" rx="24" ry="14"/></g></svg>`;
+}
+function drawScene(k){
+  const L = $('wxLayer'); if(!L) return;
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const sc = WX_SCENES[k] || WX_SCENES.clear;
+  document.documentElement.style.setProperty('--sky', dark ? sc.dark : sc.sky);
+  const W = Math.max(360, innerWidth), H = Math.max(600, innerHeight);
+  let h = '';
+  if(k === 'clear') h = `<div style="top:-60px;left:-60px;width:220px;height:220px;border-radius:50%;background:rgba(245,184,0,${dark ? .18 : .32});animation:wxSun 6s ease-in-out infinite"></div>` + cloudEl(H * .6, 120, .6, 70, 25);
+  if(k === 'cloud' || k === 'rain' || k === 'storm') for(let i = 0; i < 6; i++) h += cloudEl(rnd(10, H * .4), rnd(110, 190), dark ? .12 : (k === 'cloud' ? .95 : .8), rnd(40, 70), rnd(0, 60));
+  if(k === 'rain' || k === 'storm') for(let i = 0; i < (k === 'storm' ? 70 : 45); i++) h += `<div style="left:${rnd(0, W)}px;top:0;width:1.5px;height:${rnd(12, 20)}px;border-radius:2px;background:rgba(${dark ? '160,190,230,.35' : '60,90,130,.35'});animation:wxDrop ${rnd(.7, 1.2)}s linear infinite;animation-delay:-${rnd(0, 1.2)}s"></div>`;
+  if(k === 'storm') h += `<div style="inset:0;background:#fff;animation:wxFlash 8s linear infinite"></div>`;
+  if(k === 'snow') for(let i = 0; i < 50; i++){ const z = rnd(3, 7); h += `<div style="left:${rnd(0, W)}px;top:0;width:${z}px;height:${z}px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(120,140,170,.35);animation:wxSnow ${rnd(7, 13)}s linear infinite;animation-delay:-${rnd(0, 13)}s"></div>`; }
+  if(k === 'fog') for(let i = 0; i < 6; i++) h += `<div style="left:-60px;right:-60px;top:${60 + i * H / 6}px;height:46px;border-radius:30px;background:rgba(255,255,255,${dark ? .06 : .75});animation:wxFog ${rnd(10, 16)}s ease-in-out infinite;animation-delay:-${rnd(0, 10)}s"></div>`;
+  if(k === 'night'){ h = `<div style="top:30px;left:34px;width:62px;height:62px;border-radius:50%;background:#f3e9c6;opacity:.85;animation:wxSun 7s ease-in-out infinite"></div>`;
+    for(let i = 0; i < 50; i++){ const z = rnd(1.5, 3); h += `<div style="left:${rnd(0, W)}px;top:${rnd(0, H)}px;width:${z}px;height:${z}px;border-radius:50%;background:#fff;animation:wxTw ${rnd(2, 5)}s ease-in-out infinite;animation-delay:-${rnd(0, 5)}s"></div>`; } }
+  L.innerHTML = h;
+}
+function wxOff(){ const L = $('wxLayer'); if(L) L.innerHTML = ''; document.documentElement.style.removeProperty('--sky'); $('wxChip').textContent = ''; }
+async function wxFetch(lat, lon){
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&timezone=auto`);
+  if(!r.ok) throw new Error('weather ' + r.status);
+  const c = (await r.json()).current || {};
+  return {code: +c.weather_code || 0, temp: Math.round(+c.temperature_2m), isDay: c.is_day === 1};
+}
+function wxPos(){
+  return new Promise((res, rej) => {
+    if(!navigator.geolocation) return rej(new Error('no geolocation'));
+    navigator.geolocation.getCurrentPosition(p => res({lat: Math.round(p.coords.latitude * 10) / 10, lon: Math.round(p.coords.longitude * 10) / 10}),
+      rej, {enableHighAccuracy: false, maximumAge: 6 * 3600 * 1000, timeout: 15000});
+  });
+}
+async function wxUpdate(force){
+  const l = loadLook(), st = wxLoad();
+  if(l.wx === 'off'){ wxOff(); return; }
+  // בזמן שמחכים: מציגים את המצב האחרון, או שמיים לפי השעה
+  const h = new Date().getHours();
+  drawScene(st.scene || (h >= 6 && h < 18 ? 'clear' : 'night'));
+  if(st.scene) $('wxChip').textContent = `${WX_SCENES[st.scene].n} ${st.temp}°${st.place ? ' · ' + st.place : ''}`;
+  if(!force && st.ts && Date.now() - st.ts < 30 * 60 * 1000) return;
+  try{
+    let pos = null;
+    if(l.wx === 'city' && st.city) pos = st.city;
+    else if(l.wx !== 'city') pos = await wxPos();
+    if(!pos) return;
+    const w = await wxFetch(pos.lat, pos.lon);
+    const scene = wxScene(w.code, w.isDay);
+    const o = Object.assign(wxLoad(), {ts: Date.now(), scene, temp: w.temp, place: l.wx === 'city' && st.city ? st.city.name : ''});
+    wxSave(o); drawScene(scene);
+    $('wxChip').textContent = `${WX_SCENES[scene].n} ${w.temp}°${o.place ? ' · ' + o.place : ''}`;
+  }catch(e){ /* אין מיקום או אין אינטרנט – נשארים עם הרקע האחרון */ }
+}
+async function wxCitySearch(q){
+  const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=he&format=json`);
+  const j = await r.json();
+  return (j.results || []).map(x => ({name: str(x.name, 40), area: str(x.admin1 || x.country || '', 40), lat: Math.round(x.latitude * 10) / 10, lon: Math.round(x.longitude * 10) / 10}));
+}
+
 /* ---------- start ---------- */
 render();
+
+/* שעון עם שניות לשעה הנוכחית – כדי לדעת מתי מתחלפת הדקה. זמן הנוכחות מוצג בשעות ודקות */
+function tick(){
+  const n = new Date();
+  $('nowClock').textContent = pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds());
+  if(!dataReady) return;
+  const open = findOpen();
+  if(open){ const s = getDay(open.dk).s[open.idx]; if(s) $('elapsed').textContent = fmt(sessMin(s, open.dk)); }   // זמן הנוכחות בשעות ודקות – בלי שניות
+}
+
 setInterval(renderHero, 15000);
+tick(); setInterval(tick, 1000);
+wxUpdate(false);
+setInterval(() => wxUpdate(false), 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) wxUpdate(false); });
 document.addEventListener('visibilitychange', () => { if(!document.hidden) render(); });
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
