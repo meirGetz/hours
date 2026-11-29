@@ -1,0 +1,14 @@
+/* ===== Weather background layer ===== */
+#wxLayer{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#wxLayer *{position:absolute}
+#wxChip{font-size:12px;color:var(--mute);white-space:nowrap}
+@keyframes wxSun{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.12);opacity:.85}}
+@keyframes wxCloud{0%{transform:translateX(-200px)}100%{transform:translateX(110vw)}}
+@keyframes wxDrop{0%{transform:translate(0,-30px)}100%{transform:translate(-40px,110vh)}}
+@keyframes wxSnow{0%{transform:translate(0,-20px)}50%{transform:translate(20px,55vh)}100%{transform:translate(-8px,110vh)}}
+@keyframes wxFog{0%,100%{transform:translateX(-30px)}50%{transform:translateX(30px)}}
+@keyframes wxTw{0%,100%{opacity:.25}50%{opacity:.9}}
+/* Lightning: bolt and screen flash share the same timing */
+@keyframes wxBolt{0%,88%,100%{opacity:0}89%,90.5%{opacity:1}90%{opacity:.2}92%{opacity:0}}
+@keyframes wxFlashB{0%,88%,100%{opacity:0}89%{opacity:.4}90%{opacity:.05}90.5%{opacity:.28}92%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#wxLayer *{animation:none!important}}

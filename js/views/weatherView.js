@@ -1,0 +1,28 @@
+// HTML of the weather layer: sun, clouds, rain, lightning, snow, fog, moon and stars.
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function cloud(top, w, op, dur, del, fill = '#fff'){
+  return `<svg style="left:0;top:${top}px;width:${w}px;animation:wxCloud ${dur}s linear infinite;animation-delay:-${del}s" viewBox="0 0 120 50"><g fill="${fill}" opacity="${op}"><ellipse cx="40" cy="32" rx="34" ry="16"/><ellipse cx="70" cy="24" rx="30" ry="20"/><ellipse cx="92" cy="34" rx="24" ry="14"/></g></svg>`;
+}
+function bolt(x, w, h, dur, del){
+  const path = 'M34 0 L18 110 L36 112 L14 220 L30 222 L8 330';
+  return `<svg style="left:${x}px;top:0;width:${w}px;height:${h}px;opacity:0;animation:wxBolt ${dur}s linear infinite;animation-delay:-${del}s" viewBox="0 0 60 330" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="#fff6c2" stroke-width="4" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="#fffdf0" stroke-width="1.5" stroke-linejoin="round"/><path d="M18 110 L4 160 M14 220 L40 260" fill="none" stroke="#fff6c2" stroke-width="2"/></svg>`;
+}
+const flash = (dur, del) => `<div style="inset:0;background:#fff;opacity:0;animation:wxFlashB ${dur}s linear infinite;animation-delay:-${del}s"></div>`;
+
+export function sceneHtml(k, dark, W, H){
+  let h = '';
+  if(k === 'clear') h = `<div style="top:-60px;left:-60px;width:220px;height:220px;border-radius:50%;background:rgba(245,184,0,${dark ? .18 : .32});animation:wxSun 6s ease-in-out infinite"></div>` + cloud(H * .6, 120, .6, 70, 25);
+  if(k === 'cloud' || k === 'rain') for(let i = 0; i < 6; i++) h += cloud(rnd(10, H * .4), rnd(110, 190), dark ? .12 : (k === 'cloud' ? .95 : .8), rnd(40, 70), rnd(0, 60));
+  if(k === 'storm') for(let i = 0; i < 6; i++) h += cloud(rnd(10, H * .35), rnd(120, 200), .5, rnd(40, 70), rnd(0, 60), '#9aa3b0');
+  if(k === 'rain' || k === 'storm') for(let i = 0; i < (k === 'storm' ? 70 : 45); i++)
+    h += `<div style="left:${rnd(0, W)}px;top:0;width:1.5px;height:${rnd(12, 20)}px;border-radius:2px;background:rgba(${dark ? '160,190,230,.35' : '60,90,130,.35'});animation:wxDrop ${rnd(.7, 1.2)}s linear infinite;animation-delay:-${rnd(0, 1.2)}s"></div>`;
+  if(k === 'storm'){ const bh = Math.round(H * .55); h += bolt(W * .6, 46, bh, 6, 0) + flash(6, 0) + bolt(W * .15, 36, bh, 7.5, 2.7) + flash(7.5, 2.7); }
+  if(k === 'snow') for(let i = 0; i < 50; i++){ const z = rnd(3, 7); h += `<div style="left:${rnd(0, W)}px;top:0;width:${z}px;height:${z}px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(120,140,170,.35);animation:wxSnow ${rnd(7, 13)}s linear infinite;animation-delay:-${rnd(0, 13)}s"></div>`; }
+  if(k === 'fog') for(let i = 0; i < 6; i++) h += `<div style="left:-60px;right:-60px;top:${60 + i * H / 6}px;height:46px;border-radius:30px;background:rgba(255,255,255,${dark ? .06 : .75});animation:wxFog ${rnd(10, 16)}s ease-in-out infinite;animation-delay:-${rnd(0, 10)}s"></div>`;
+  if(k === 'night'){
+    h = `<div style="top:30px;left:34px;width:62px;height:62px;border-radius:50%;background:#f3e9c6;opacity:.85;animation:wxSun 7s ease-in-out infinite"></div>`;
+    for(let i = 0; i < 50; i++){ const z = rnd(1.5, 3); h += `<div style="left:${rnd(0, W)}px;top:${rnd(0, H)}px;width:${z}px;height:${z}px;border-radius:50%;background:#fff;animation:wxTw ${rnd(2, 5)}s ease-in-out infinite;animation-delay:-${rnd(0, 5)}s"></div>`; }
+  }
+  return h;
+}

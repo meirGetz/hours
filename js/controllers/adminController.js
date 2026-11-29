@@ -1,0 +1,113 @@
+// Admin view: team filters, summaries, Excel / WhatsApp exports. Managers see only their subtree.
+import { state } from '../core/state.js';
+import { $ } from '../core/dom.js';
+import { downloadFile } from '../core/files.js';
+import { esc, fmt, fmtD } from '../core/format.js';
+import { todayKey, monthOf, monthTitle, monthEnd, dkToDisplay } from '../core/time.js';
+import { userRows, sumRows } from '../services/reportService.js';
+import { usedDays, absParts } from '../services/statsService.js';
+import { excelCsv, csvFile } from '../services/csvService.js';
+import { loadTeam } from '../infrastructure/repositories/teamRepository.js';
+import { summaryCard, memberBadges, dayRowsCard } from '../views/adminView.js';
+import { waUrl } from '../views/sheets/exportSheets.js';
+import { go } from '../routes/router.js';
+
+/* ---- filters ---- */
+/** Team = the manager and everyone below them at every level */
+const inTeam = u => { const t = $('fTeam').value; return !t || u.uid === t || (u.org && u.org.ancestors.includes(t)); };
+const selectedUsers = () => { const emp = $('fEmp').value; return state.team.filter(u => inTeam(u) && (!emp || u.uid === emp)); };
+export const filterRange = () => ({from: $('fFrom').value, to: $('fTo').value});
+
+function fillEmp(){
+  const cur = $('fEmp').value, list = state.team.filter(inTeam);
+  $('fEmp').innerHTML = '<option value="">כל העובדים בצוות</option>' + list.map(u => `<option value="${esc(u.uid)}">${esc(u.name)}</option>`).join('');
+  if(list.some(u => u.uid === cur)) $('fEmp').value = cur;
+}
+function setMonthRange(mk){ if(!mk) return; $('fFrom').value = mk + '-01'; $('fTo').value = monthEnd(mk); }
+function fillFilters(){
+  const team = state.team, curT = $('fTeam').value;
+  const below = m => team.filter(u => u.org && u.org.ancestors.includes(m.uid));
+  const mgrs = team.filter(m => below(m).length);
+  $('fTeam').innerHTML = `<option value="">${state.isSuper ? 'כל הארגון' : 'כל הצוות שלי'}</option>` +
+    mgrs.map(m => `<option value="${esc(m.uid)}">הצוות של ${esc(m.name)} (${below(m).length + 1})</option>`).join('');
+  if(mgrs.some(m => m.uid === curT)) $('fTeam').value = curT;
+  fillEmp();
+  const mks = new Set([monthOf(todayKey())]);
+  team.forEach(u => Object.keys(u.months).forEach(k => mks.add(k)));
+  const curM = $('fMonth').value;
+  $('fMonth').innerHTML = '<option value="">טווח מותאם</option>' + [...mks].sort().reverse().map(k => `<option value="${k}">${monthTitle(k)}</option>`).join('');
+  $('fMonth').value = curM || monthOf(todayKey());
+  if(!$('fFrom').value) setMonthRange($('fMonth').value);
+}
+
+/** Day rows matching the filters, newest first */
+export function adminRows(){
+  const from = $('fFrom').value || '0000', to = $('fTo').value || '9999', type = $('fType').value, rows = [];
+  selectedUsers().forEach(u => rows.push(...userRows(u, from, to, type)));
+  return rows.sort((a, b) => b.dk.localeCompare(a.dk) || a.u.name.localeCompare(b.u.name, 'he'));
+}
+
+export function renderAdmin(){
+  const rows = adminRows(), today = todayKey(), y = today.slice(0, 4), sel = selectedUsers();
+  const pending = state.isSuper ? state.team.filter(u => !u.org && u.uid !== state.uid) : [];
+  let h = '';
+  if(pending.length) h += `<button class="btn" id="aPend" style="width:100%;margin-bottom:10px;background:#fff3d6;border-color:#f0d89a;color:#8a5a00">⏳ ${pending.length} ממתינים לאישור – לחץ לאישור ושיבוץ</button>`;
+  if(!state.team.length) h += '<div class="card note" style="text-align:center">עדיין אין משתמשים</div>';
+  if(sel.length > 1) h += summaryCard(`כל העובדים (${sel.length})`, sumRows(rows), '', 'all');
+  sel.forEach(u => {
+    const used = `🏖️ חופש ${fmtD(usedDays(u.months, 'vac', y + '-01-01', today))} · 🤒 מחלה ${fmtD(usedDays(u.months, 'sick', y + '-01-01', today))}`;
+    h += summaryCard(`${esc(u.name)}${memberBadges(u, state.team, state.uid)} <span class="note ltr">${esc(u.email)}</span>`, sumRows(rows.filter(r => r.u === u)), `<br>נוצלו מתחילת ${y} – ${used}`);
+  });
+  h += dayRowsCard(rows);
+  const body = $('aBody');
+  body.innerHTML = h;
+  if($('aPend')) $('aPend').onclick = () => go('org');
+  body.querySelectorAll('[data-hist]').forEach(b => b.onclick = () => { const [u2, d2] = b.dataset.hist.split('|'); go('history', u2, d2, (state.team.find(x => x.uid === u2) || {}).name); });
+  body.querySelectorAll('[data-att]').forEach(b => b.onclick = () => { const [u2, d2] = b.dataset.att.split('|'); go('attachment', u2, d2); });
+}
+
+export async function openAdmin(refresh){
+  $('adminView').classList.add('show');
+  try{
+    if(refresh || !state.team.length){
+      $('aBody').innerHTML = '<div class="note" style="text-align:center;padding:24px">טוען נתונים…</div>';
+      state.team = await loadTeam(state.isSuper, state.uid);
+    }
+    fillFilters(); renderAdmin();
+  }catch(e){ $('aBody').innerHTML = `<div class="card note" style="text-align:center">אין הרשאה או שגיאה בטעינה (${esc(e.code || e.message)})</div>`; }
+}
+
+function whatsappSummary(){
+  const rows = adminRows(), {from, to} = filterRange();
+  const L = [`📋 *סיכום שעות ${dkToDisplay(from)} – ${dkToDisplay(to)}*`, '━━━━━━━━━━━━'];
+  selectedUsers().forEach(u => {
+    const r = sumRows(rows.filter(x => x.u === u));
+    const abs = absParts(r.a, false).map(x => `${x.label} ${fmtD(x.n)}`).join(', ');
+    L.push(`*${u.name}*: ${fmt(r.total)} (עבודה ${fmt(r.work)}, ${r.days} ימים, מול תקן ${fmt(r.balance, true)})${abs ? ' | ' + abs : ''}`);
+  });
+  window.open(waUrl(L.join('\n')), '_blank');
+}
+
+/** Shows the admin tab and the business-admin-only buttons */
+export function showAdminControls(){
+  $('tabAdmin').style.display = state.isAdmin ? '' : 'none';
+  ['aNsSet', 'aOrg', 'aAdmins'].forEach(id => $(id).style.display = state.isSuper ? '' : 'none');
+  $('aRole').textContent = (state.bizName ? state.bizName + ' · ' : '') +
+    (state.isSuper ? 'אדמין העסק – רואה את כל העובדים בעסק' : state.isManager ? 'מנהל – רואה רק את העובדים שתחתיך' : '');
+}
+export function hideAdmin(){ $('tabAdmin').style.display = 'none'; $('adminView').classList.remove('show'); }
+
+export function initAdmin(){
+  $('aRefresh').onclick = () => openAdmin(true);
+  $('aClose').onclick = () => $('adminView').classList.remove('show');
+  $('fEmp').onchange = renderAdmin; $('fType').onchange = renderAdmin;
+  $('fTeam').onchange = () => { fillEmp(); renderAdmin(); };
+  $('fMonth').onchange = () => { setMonthRange($('fMonth').value); renderAdmin(); };
+  $('fFrom').onchange = $('fTo').onchange = () => { $('fMonth').value = ''; renderAdmin(); };
+  $('aCsv').onclick = () => downloadFile(csvFile(excelCsv(adminRows()), `דיווח-שעות_${$('fFrom').value || 'all'}_${$('fTo').value || ''}.csv`));
+  $('aWa').onclick = whatsappSummary;
+  $('aOrg').onclick = () => go('org');
+  $('aAdmins').onclick = () => go('bizAdmins');
+  $('aNs').onclick = () => go('nsExport');
+  $('aNsSet').onclick = () => go('nsSettings');
+}
