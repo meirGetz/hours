@@ -1,5 +1,5 @@
 // Lets the app open without internet. Always tries the newest version first (network first, cache as fallback).
-const CACHE = 'hours-v11';
+const CACHE = 'hours-v13';
 const SHELL = [
   './',
   './index.html',
@@ -67,6 +67,7 @@ const SHELL = [
   './js/services/messageService.js',
   './js/services/netsuiteService.js',
   './js/services/payrollService.js',
+  './js/services/presenceService.js',
   './js/services/reportService.js',
   './js/services/statsService.js',
   './js/views/adminView.js',
