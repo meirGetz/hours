@@ -4,10 +4,11 @@ import { str } from '../core/format.js';
 const round1 = x => Math.round(x * 10) / 10;
 
 export async function fetchWeather(lat, lon){
-  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&timezone=auto`);
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day,precipitation,rain,showers,snowfall&timezone=auto`);
   if(!r.ok) throw new Error('weather ' + r.status);
   const c = (await r.json()).current || {};
-  return {code: +c.weather_code || 0, temp: Math.round(+c.temperature_2m), isDay: c.is_day === 1};
+  return {code: +c.weather_code || 0, temp: Math.round(+c.temperature_2m), isDay: c.is_day === 1,
+    rain: (+c.rain || 0) + (+c.showers || 0) + (+c.precipitation || 0) > 0, snow: +c.snowfall > 0};
 }
 
 export function generalPosition(){
