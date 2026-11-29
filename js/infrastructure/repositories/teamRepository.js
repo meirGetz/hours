@@ -1,8 +1,8 @@
 // Team data for managers and admins. A business admin reads everyone; a manager reads only their subtree.
-import { db, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, where } from '../firebase.js';
-import { bizDoc, bizCol, userCol } from './paths.js';
+import { db, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, where, onSnapshot } from '../firebase.js';
+import { bizDoc, bizCol, userCol, userDoc } from './paths.js';
 import { str, deepCopy } from '../../core/format.js';
-import { cleanMonths } from '../../entities/workDay.js';
+import { cleanMonths, cleanMonth } from '../../entities/workDay.js';
 import { fixSettings } from '../../entities/settings.js';
 import { cleanOrg } from '../../entities/orgTree.js';
 
@@ -33,6 +33,16 @@ export async function saveOrgEntries(changes){
   const batch = writeBatch(db);
   changes.forEach(c => batch.set(bizDoc('org', c.uid), c.entry));
   await batch.commit();
+}
+
+/** Live updates of some months of several members (for the "present now" list).
+ *  One listener per member and month; Firestore only sends a read when that month changes.
+ *  onMonth(uid, mk, month) · returns a function that stops all listeners. */
+export function watchMonths(uids, mks, onMonth){
+  const stops = [];
+  uids.forEach(uid => mks.forEach(mk => stops.push(onSnapshot(userDoc(uid, 'data', 'm-' + mk),
+    snap => onMonth(uid, mk, cleanMonth(snap.exists() ? deepCopy(snap.data()) : {})), () => {}))));
+  return () => stops.forEach(f => f());
 }
 
 /* ---- business admins (visible to business admins) ---- */
