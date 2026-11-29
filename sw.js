@@ -1,5 +1,5 @@
 // Lets the app open without internet. Always tries the newest version first (network first, cache as fallback).
-const CACHE = 'hours-v9';
+const CACHE = 'hours-v11';
 const SHELL = [
   './',
   './index.html',
