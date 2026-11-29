@@ -23,7 +23,6 @@ html{background:var(--sky,var(--bg));transition:background 1.2s}
 body{background:transparent}
 #wxLayer{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 #wxLayer *{position:absolute}
-.card{background:color-mix(in srgb, var(--card) 92%, transparent)}
 #wxChip{font-size:12px;color:var(--mute);white-space:nowrap}
 @keyframes wxSun{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.12);opacity:.85}}
 @keyframes wxCloud{0%{transform:translateX(-200px)}100%{transform:translateX(110vw)}}
@@ -157,6 +156,10 @@ pre.export{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:
 .lbox .btn{width:100%;padding:14px;font-size:17px}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
+/* כרטיסים שקופים למחצה, כדי שרקע מזג האוויר ייראה מבעדם */
+.card{background:color-mix(in srgb, var(--card) 38%, transparent);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
+.card .stat,.card .pill,.card .lv{background:color-mix(in srgb, var(--bg) 35%, transparent)}
+.gear,.nav{background:color-mix(in srgb, var(--card) 45%, transparent)}
 </style>
 </head>
 <body>
