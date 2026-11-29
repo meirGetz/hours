@@ -6,7 +6,7 @@
 @keyframes wxCloud{0%{transform:translateX(-200px)}100%{transform:translateX(110vw)}}
 @keyframes wxDrop{0%{transform:translate(0,-30px)}100%{transform:translate(-40px,110vh)}}
 @keyframes wxSnow{0%{transform:translate(0,-20px)}50%{transform:translate(20px,55vh)}100%{transform:translate(-8px,110vh)}}
-@keyframes wxFog{0%,100%{transform:translateX(-30px)}50%{transform:translateX(30px)}}
+@keyframes wxMist{0%{transform:translateX(-12%)}100%{transform:translateX(12%)}}
 @keyframes wxTw{0%,100%{opacity:.25}50%{opacity:.9}}
 /* Lightning: bolt and screen flash share the same timing */
 @keyframes wxBolt{0%,88%,100%{opacity:0}89%,90.5%{opacity:1}90%{opacity:.2}92%{opacity:0}}
