@@ -19,7 +19,15 @@ export function sceneHtml(k, dark, W, H){
     h += `<div style="left:${rnd(0, W)}px;top:0;width:1.5px;height:${rnd(12, 20)}px;border-radius:2px;background:rgba(${dark ? '160,190,230,.35' : '60,90,130,.35'});animation:wxDrop ${rnd(.7, 1.2)}s linear infinite;animation-delay:-${rnd(0, 1.2)}s"></div>`;
   if(k === 'storm'){ const bh = Math.round(H * .55); h += bolt(W * .6, 46, bh, 6, 0) + flash(6, 0) + bolt(W * .15, 36, bh, 7.5, 2.7) + flash(7.5, 2.7); }
   if(k === 'snow') for(let i = 0; i < 50; i++){ const z = rnd(3, 7); h += `<div style="left:${rnd(0, W)}px;top:0;width:${z}px;height:${z}px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(120,140,170,.35);animation:wxSnow ${rnd(7, 13)}s linear infinite;animation-delay:-${rnd(0, 13)}s"></div>`; }
-  if(k === 'fog') for(let i = 0; i < 6; i++) h += `<div style="left:-60px;right:-60px;top:${60 + i * H / 6}px;height:46px;border-radius:30px;background:rgba(255,255,255,${dark ? .06 : .75});animation:wxFog ${rnd(10, 16)}s ease-in-out infinite;animation-delay:-${rnd(0, 10)}s"></div>`;
+  if(k === 'fog'){
+    // Soft haze that thickens toward the bottom, plus wide blurred mist banks drifting slowly at different depths
+    const a = dark ? .12 : .55;
+    h += `<div style="inset:0;background:linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,${a * .5}) 45%, rgba(255,255,255,${a}) 100%)"></div>`;
+    for(let i = 0; i < 5; i++){
+      const bh = rnd(160, 260), op = (dark ? .1 : .85) * (0.55 + i * 0.12);
+      h += `<div style="left:-40%;width:180%;top:${(i / 5) * H + rnd(-40, 40) - bh / 3}px;height:${bh}px;background:radial-gradient(ellipse at center, rgba(255,255,255,${op}) 0%, rgba(255,255,255,${op * .5}) 35%, rgba(255,255,255,0) 70%);animation:wxMist ${rnd(28, 48)}s ease-in-out infinite alternate;animation-delay:-${rnd(0, 40)}s"></div>`;
+    }
+  }
   if(k === 'night'){
     h = `<div style="top:30px;left:34px;width:62px;height:62px;border-radius:50%;background:#f3e9c6;opacity:.85;animation:wxSun 7s ease-in-out infinite"></div>`;
     for(let i = 0; i < 50; i++){ const z = rnd(1.5, 3); h += `<div style="left:${rnd(0, W)}px;top:${rnd(0, H)}px;width:${z}px;height:${z}px;border-radius:50%;background:#fff;animation:wxTw ${rnd(2, 5)}s ease-in-out infinite;animation-delay:-${rnd(0, 5)}s"></div>`; }
