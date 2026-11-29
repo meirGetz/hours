@@ -20,7 +20,7 @@ export function openLook(first = true){
   if(first) openSheet(html); else setSheet(html);
   const again = () => openLook(false);
   const bind = (id, key) => $(id).querySelectorAll('[data-v]').forEach(b => b.onclick = () => { l[key] = b.dataset.v; setLook(l); again(); });
-  bind('lkTheme', 'theme'); bind('lkFont', 'font'); bind('lkSize', 'size');
+  bind('lkTheme', 'theme'); bind('lkFont', 'font'); bind('lkSize', 'size'); bind('lkHol', 'holidays');
   $('lkWx').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { l.wx = b.dataset.v; setLook(l); updateWeather(true); again(); });
   if($('wxGo')) $('wxGo').onclick = async () => {
     const q = $('wxQ').value.trim(); if(!q) return;

@@ -88,3 +88,21 @@ test('join codes use an unambiguous alphabet', () => {
   assert.ok(!/[O0I1]/.test(CODE_ABC));
   assert.equal(normCode(' abcd-efgh-jklm '), 'ABCDEFGHJKLM');
 });
+
+import { presenceOf, presenceList } from '../../js/services/presenceService.js';
+test('presence: open session today = present, older open session = forgotten clock-out', () => {
+  const now = new Date(), dk = d => d.toISOString().slice(0, 10), mk = s => s.slice(0, 7);
+  const local = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const t = local(now), old = local(new Date(now.getTime() - 5 * 864e5));
+  const mo = (k, day) => ({[mk(k)]: {days: {[k]: day}}});
+  const inNow = {uid: 'a', name: 'א', org: {blocked: false}, months: mo(t, {s: [{i: '00:00', o: null}]})};
+  const left = {uid: 'b', name: 'ב', org: {blocked: false}, months: mo(t, {s: [{i: '00:00', o: '00:01'}]})};
+  const stale = {uid: 'c', name: 'ג', org: {blocked: false}, months: mo(old, {s: [{i: '08:00', o: null}]})};
+  const blocked = {uid: 'd', name: 'ד', org: {blocked: true}, months: {}};
+  assert.equal(presenceOf(inNow).present, true);
+  assert.deepEqual([presenceOf(left).present, presenceOf(left).lastOut], [false, '00:01']);
+  assert.deepEqual([presenceOf(stale).present, presenceOf(stale).staleDk], [false, old]);
+  const list = presenceList([left, stale, inNow, blocked]);
+  tlog('presence', 'list', list.map(x => x.u.name + ':' + x.p.present));
+  assert.deepEqual(list.map(x => x.u.uid), ['a', 'b', 'c']);   // present first, blocked excluded
+});
