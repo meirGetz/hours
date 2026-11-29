@@ -34,13 +34,15 @@ body{background:transparent}
 @media (prefers-reduced-motion:reduce){#wxLayer *{animation:none!important}}
 body{zoom:var(--zoom,1)}
 input,select,textarea{color:var(--ink)}
+option{background:var(--card);color:var(--ink)}
+:root[data-theme=dark],:root[data-sky=dark]{color-scheme:dark}
 /* מצב כהה */
 :root[data-theme=dark]{--bg:#14171d;--card:#1f242d;--ink:#e8eaee;--mute:#9aa1ad;--line:#323946;--in-soft:#1d3a2c;--out-soft:#3d2423;--accent-soft:#22305a;--gold-soft:#3a3020}
 :root[data-theme=dark] .chip{filter:brightness(.85) saturate(1.2)}
 :root[data-theme=dark] .overlay{background:rgba(0,0,0,.6)}
 
 body{padding:14px 14px 40px;max-width:560px;margin:0 auto}
-button{font-family:inherit;cursor:pointer}
+button{font-family:inherit;cursor:pointer;color:inherit}
 .ltr{direction:ltr;unicode-bidi:isolate}
 header{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 12px;gap:8px}
 .hue{width:100%;height:28px;-webkit-appearance:none;appearance:none;border-radius:14px;outline:none;
@@ -65,7 +67,7 @@ header h1{font-size:20px;margin:0;font-weight:800}
 #mainBtn small{font-size:14px;font-weight:500;opacity:.9}
 .elapsed{font-size:34px;font-weight:800;margin-top:14px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
 .today-sum{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
-.pill{background:var(--bg);border-radius:999px;padding:5px 11px;font-size:13px}
+.pill{background:var(--bg);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--ink)}
 .row-btns{display:flex;gap:8px;margin-top:16px}
 .row-btns button{flex:1}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 10px;font-size:15px;font-weight:500;color:var(--ink)}
