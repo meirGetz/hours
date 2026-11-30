@@ -68,8 +68,8 @@ function pickBusiness(uid){
   return list[0] ? list[0].id : null;
 }
 
-async function checkRoles(user){
-  state.isSuper = await isBizAdmin(user.email);
+async function checkRoles(user, superNow){
+  state.isSuper = superNow;
   state.isManager = state.isSuper ? false : await isManager(user.uid);
   log.info('roles', {isSuper: state.isSuper, isManager: state.isManager});
   showAdminControls();
@@ -110,9 +110,11 @@ async function onUser(user){
   // Platform owner, and the businesses the user joined
   state.uid = null; state.user = user;
   ['joinBox', 'ownerBtn2', 'switchBtn2'].forEach(id => show(id, false));
-  state.isPlatform = await isPlatformOwner(user.email);
+  // Independent checks run in parallel: every Firestore round trip saved shortens the start
+  const [isPlatform, myBiz] = await Promise.all([isPlatformOwner(user.email), loadMyBusinesses(user.uid)]);
+  state.isPlatform = isPlatform;
   show('ownerBtn', state.isPlatform);
-  state.myBiz = await loadMyBusinesses(user.uid);
+  state.myBiz = myBiz;
   state.bid = pickBusiness(user.uid);
   log.info('user', {uid: user.uid, isPlatform: state.isPlatform, businesses: state.myBiz.length, bid: state.bid});
   if(!state.bid) return showJoinScreen(user);
@@ -123,8 +125,7 @@ async function onUser(user){
   if(!biz.active) return blockWith(`<b>⏸️ העסק "${esc(state.bizName)}" הושבת</b><br>לפרטים פנה למנהל.<div dir="ltr" style="margin-top:6px">This business has been deactivated.</div>`,
     {switchBtn: true, ownerBtn: state.isPlatform});
 
-  const org = await getOrgEntry(user.uid);
-  const superNow = await isBizAdmin(user.email);
+  const [org, superNow] = await Promise.all([getOrgEntry(user.uid), isBizAdmin(user.email)]);
   if(org && org.blocked){
     $('loginTxt').textContent = '';
     blockWith(esc('⛔ החשבון שלך חסום בעסק "' + state.bizName + '". לפרטים פנה למנהל.'), {signOutLabel: 'התנתקות', switchBtn: state.myBiz.length > 1});
@@ -150,7 +151,7 @@ async function onUser(user){
   $('loginTxt').textContent = LOGIN_TEXT;
   state.uid = user.uid;
   touchProfile(state.uid, user);
-  checkRoles(user);
+  checkRoles(user, superNow);
   refreshNsConfig().then(render);
   useScope(state.uid, state.bid);
   Object.assign(state, loadData());
