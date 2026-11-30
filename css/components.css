@@ -37,6 +37,8 @@
 .spin{width:48px;height:48px;border:5px solid rgba(43,34,0,.2);border-top-color:#2b2200;border-radius:50%;animation:spin .9s linear infinite;margin-bottom:6px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .elapsed{font-size:34px;font-weight:800;margin-top:14px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+#plannedOut{display:inline-flex;gap:6px;align-items:center;font-size:13px;padding:5px 12px;border-radius:999px;background:var(--gold-soft);color:var(--gold);margin-top:8px}
+#plannedOut:empty{display:none}
 .today-sum{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 .pill{background:var(--bg);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--ink)}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}

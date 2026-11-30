@@ -3,7 +3,7 @@ import { state } from '../core/state.js';
 import { $, toast, openSheet, closeSheet, vibrate, sheetEl } from '../core/dom.js';
 import { hhmm, todayKey } from '../core/time.js';
 import { deepCopy } from '../core/format.js';
-import { findOpen, emptyDay } from '../entities/workDay.js';
+import { findOpen, emptyDay, currentSession } from '../entities/workDay.js';
 import { keyOpt, optKey, optLabel, sessProj } from '../entities/project.js';
 import { allOptions } from '../services/netsuiteService.js';
 import { setDay, currentDay, dayCopy } from '../services/dayService.js';
@@ -19,8 +19,9 @@ function setPending(p){ state.pendingProj = p; savePendingProj(p); }
 
 export function toggleClock(){
   if(!state.dataReady) return;
-  const now = new Date(), t = hhmm(now), open = findOpen(state.months);
-  log.info(open ? 'clock out' : 'clock in', {t});
+  // open session, or a clock-out entered ahead of time that has not arrived yet (→ record the earlier exit)
+  const now = new Date(), t = hhmm(now), open = currentSession(state.months, now);
+  log.info(open ? (open.planned ? 'early clock out' : 'clock out') : 'clock in', {t});
   if(open){
     const day = dayCopy(open.dk);
     day.s[open.idx].o = t;
