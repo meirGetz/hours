@@ -51,3 +51,18 @@ test('weather: measured rain overrides a fog / cloud code', () => {
   assert.equal(wxScene(2, false), 'night');
   assert.equal(wxScene(3, true, {snow: true}), 'snow');
 });
+
+import { currentSession, activeSession } from '../../js/entities/workDay.js';
+test('main button: a clock-out entered ahead of time keeps the session current until then', () => {
+  const now = new Date(); now.setHours(9, 30, 0, 0);
+  const dk = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const months = {[dk.slice(0, 7)]: {days: {[dk]: {s: [{i: '08:00', o: '12:20'}], a: null, n: ''}}}};
+  const cur = currentSession(months, now);
+  tlog('workDay', 'planned session', cur);
+  assert.deepEqual([cur.planned, cur.idx, cur.minutes], [true, 0, 90]);
+  const after = new Date(now); after.setHours(12, 20);
+  assert.equal(currentSession(months, after), null);          // 12:20 itself: already out
+  const open = {[dk.slice(0, 7)]: {days: {[dk]: {s: [{i: '08:00', o: null}], a: null, n: ''}}}};
+  assert.equal(currentSession(open, now).planned, false);     // a normal open session
+  assert.equal(activeSession({}, now), null);
+});

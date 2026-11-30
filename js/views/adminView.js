@@ -48,7 +48,7 @@ export const setPresenceOpen = v => { presenceOpen = v; };
 export function presenceCard(list){
   const n = list.filter(x => x.p.present).length;
   const row = ({u, p}) => {
-    const info = p.present ? `מאז <b class="ltr">${p.since}</b> · <span class="ltr">${fmt(p.minutes)}</span>`
+    const info = p.present ? `מאז <b class="ltr">${p.since}</b> · <span class="ltr">${fmt(p.minutes)}</span>${p.plannedOut ? ` · יוצא ב-<span class="ltr">${p.plannedOut}</span>` : ''}`
       : p.staleDk ? `⚠️ כניסה בלי יציאה מ-${dayLabel(p.staleDk)}`
       : p.lastOut ? `יצא ב-<span class="ltr">${p.lastOut}</span>` : 'לא בעבודה';
     return `<div class="prow"><span class="dot ${p.present ? 'in' : 'out'}" aria-label="${p.present ? 'נוכח' : 'לא נוכח'}"></span><span class="pname">${esc(u.name)}</span><span class="pinfo">${info}</span></div>`;

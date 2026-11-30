@@ -106,3 +106,16 @@ test('presence: open session today = present, older open session = forgotten clo
   tlog('presence', 'list', list.map(x => x.u.name + ':' + x.p.present));
   assert.deepEqual(list.map(x => x.u.uid), ['a', 'b', 'c']);   // present first, blocked excluded
 });
+
+test('presence: a clock-out entered ahead of time keeps the member present until then', () => {
+  const now = new Date(); now.setHours(9, 30, 0, 0);
+  const t = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const u = {uid: 'x', name: 'x', org: {blocked: false}, months: {[t.slice(0, 7)]: {days: {[t]: {s: [{i: '08:00', o: '12:20'}]}}}}};
+  const p = presenceOf(u, now);
+  tlog('presence', 'planned exit', p);
+  assert.deepEqual([p.present, p.since, p.plannedOut, p.minutes], [true, '08:00', '12:20', 90]);
+  const later = new Date(now); later.setHours(12, 21);
+  assert.deepEqual([presenceOf(u, later).present, presenceOf(u, later).lastOut], [false, '12:20']);
+  const before = new Date(now); before.setHours(7, 0);
+  assert.deepEqual([presenceOf(u, before).present, presenceOf(u, before).lastOut], [false, null]);
+});

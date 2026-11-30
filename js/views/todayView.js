@@ -4,7 +4,7 @@ import { $ } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { fmt, esc } from '../core/format.js';
 import { DOW, MONTHS, pad, dayLabel, todayKey, monthOf } from '../core/time.js';
-import { findOpen, getDay, sessMin, totalMin } from '../entities/workDay.js';
+import { findOpen, getDay, sessMin, totalMin, currentSession } from '../entities/workDay.js';
 import { stdFor } from '../entities/settings.js';
 import { optLabel, sessProj } from '../entities/project.js';
 import { nsEmp } from '../services/netsuiteService.js';
@@ -13,6 +13,9 @@ import { absChip } from './partials.js';
 
 /** The user's default project for work hours */
 export const myDefault = () => nsEmp(state.nsCfg, {uid: state.uid, settings: state.settings});
+
+/** Minutes at work in the current session (for a planned clock-out: until now, not until the planned time) */
+const elapsedOf = cur => cur.planned ? cur.minutes : sessMin(getDay(state.months, cur.dk).s[cur.idx], cur.dk);
 
 export function renderHero(){
   const now = new Date(), today = todayKey();
@@ -27,17 +30,19 @@ export function renderHero(){
     return;
   }
   btn.disabled = false;
-  const open = findOpen(state.months);
-  if(open){
-    const s = getDay(state.months, open.dk).s[open.idx];
-    btn.className = 'out'; btn.innerHTML = icon('logout', 28) + 'יציאה<small>לחץ בסוף העבודה</small>';
-    $('status').innerHTML = `🟢 בעבודה מאז <b class="ltr">${s.i}</b>` + (open.dk !== today ? ` (${dayLabel(open.dk)})` : '');
-    $('elapsed').textContent = fmt(sessMin(s, open.dk));
+  const cur = currentSession(state.months);
+  if(cur){
+    const s = getDay(state.months, cur.dk).s[cur.idx];
+    // A clock-out entered ahead of time: still at work until then; the button records an earlier exit
+    btn.className = 'out'; btn.innerHTML = icon('logout', 28) + (cur.planned ? 'יציאה<small>לחץ אם יצאת מוקדם יותר</small>' : 'יציאה<small>לחץ בסוף העבודה</small>');
+    $('status').innerHTML = `🟢 בעבודה מאז <b class="ltr">${s.i}</b>` + (cur.dk !== today ? ` (${dayLabel(cur.dk)})` : '');
+    $('elapsed').textContent = fmt(elapsedOf(cur));
   } else {
     btn.className = 'in'; btn.innerHTML = icon('login', 28) + 'כניסה<small>לחץ כשאתה מתחיל</small>';
     $('status').textContent = '⚪ לא בעבודה כרגע';
     $('elapsed').textContent = '';
   }
+  $('plannedOut').innerHTML = cur && cur.planned ? `🕐 יציאה מתוכננת ב-<span class="ltr">${getDay(state.months, cur.dk).s[cur.idx].o}</span>` : '';
   const day = getDay(state.months, today);
   let html = '';
   if(day){
@@ -75,7 +80,8 @@ export function tickClock(){
   const n = new Date();
   $('nowClock').textContent = pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds());
   if(!state.dataReady) return;
-  const open = findOpen(state.months);
-  if(open){ const s = getDay(state.months, open.dk).s[open.idx]; if(s) $('elapsed').textContent = fmt(sessMin(s, open.dk)); }
+  const cur = currentSession(state.months);
+  if(cur) $('elapsed').textContent = fmt(elapsedOf(cur));
+  else if($('mainBtn').className === 'out') renderHero();   // the planned clock-out time has just arrived
   if(n.getSeconds() === 0) renderKpis();
 }

@@ -80,3 +80,30 @@ export function findOpen(months){
 export function eachDay(months, fn){
   for(const mk in months){ const days = months[mk].days || {}; for(const dk in days) fn(dk, days[dk]); }
 }
+
+/** The session the clock is inside right now: clock-in <= now < clock-out (a clock-out can be entered ahead of time).
+ *  Checks today and last night's shift. Returns {dk, idx, minutes} or null. */
+export function activeSession(months, now = new Date()){
+  const nowMin = now.getHours() * 60 + now.getMinutes(), today = dateKey(now);
+  const y = new Date(now); y.setDate(y.getDate() - 1); const yest = dateKey(y);
+  const td = getDay(months, today), yd = getDay(months, yest);
+  for(const [idx, s] of ((td && td.s) || []).entries()){
+    const i = toMin(s.i), o = s.o ? toMin(s.o) : null;
+    if(i <= nowMin && (o == null || o < i || o > nowMin)) return {dk: today, idx, minutes: nowMin - i};   // o < i: past midnight
+  }
+  for(const [idx, s] of ((yd && yd.s) || []).entries()){
+    const i = toMin(s.i), o = s.o ? toMin(s.o) : null;
+    if(o == null || (o < i && o > nowMin)) return {dk: yest, idx, minutes: 1440 - i + nowMin};
+  }
+  return null;
+}
+
+/** What the main button works on: an open session (no clock-out yet), or a session whose clock-out
+ *  was entered ahead of time and has not arrived yet (planned = true). */
+export function currentSession(months, now = new Date()){
+  const open = findOpen(months);
+  if(open) return {...open, planned: false};
+  const a = activeSession(months, now);
+  if(a && getDay(months, a.dk).s[a.idx].o) return {...a, planned: true};
+  return null;
+}
