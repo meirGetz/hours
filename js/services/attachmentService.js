@@ -30,5 +30,9 @@ export async function fileToPayload(file){
 export function payloadToFile(f, fallbackName){
   const bin = atob(f.data), arr = new Uint8Array(bin.length);
   for(let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new File([arr], f.name || fallbackName, {type: f.type});
+  // Only the two types the app uploads. Never trust the stored type: a file saved as e.g. text/html
+  // would open as a web page on the app's own address and could run code with the viewer's login.
+  const type = f.type === 'application/pdf' ? 'application/pdf' : 'image/jpeg';
+  const name = String(f.name || fallbackName).replace(/\.[^.]*$/, '') + (type === 'application/pdf' ? '.pdf' : '.jpg');
+  return new File([arr], name, {type});
 }

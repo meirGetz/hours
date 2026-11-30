@@ -135,6 +135,28 @@ async def project_picker(p):
   check('project on session', [day['s'][0].get('c'), day['s'][0].get('t')], ['ACME Ltd', 'Support'])
   await dump_app_logs(pg, 'project'); await b.close()
 
+async def security(p):
+  log('== security: malicious text in every field never runs, and attachments never open as a web page')
+  poison = """window.__pwn=[];
+    const PAY = t => 'X"\\'><img src=x onerror="__pwn.push(\\''+t+'\\')"><svg onload="__pwn.push(\\''+t+'\\')"></svg>';
+    const KEEP = new Set(['i','o','at','createdAt','role','uid','bid','code','codeHash','type','data','action','by','manager','ancestors','dk']);
+    const walk = (o, k) => Array.isArray(o) ? o.map(v => walk(v, k)) : o && typeof o === 'object'
+      ? Object.fromEntries(Object.entries(o).map(([kk, v]) => [kk, KEEP.has(kk) || (kk === 't' && o.p != null) ? v : walk(v, kk)]))
+      : typeof o === 'string' && o && !/^\\d/.test(o) ? PAY(k) : o;
+    for(const k in window.__seed) window.__seed[k] = walk(window.__seed[k], k.split('/').pop());
+    window.__seed['businesses/b1/users/u2/files/2026-11-25'] = {name: 'a.jpg', type: 'text/html', data: btoa('<script>opener.__pwn.push("attachment")</script>'), size: 9, at: '2026-11-25'};
+    window.__opened = []; window.open = (u) => { window.__opened.push(u); return {}; };"""
+  b, pg = await open_app(p, extra=poison)
+  go = lambda *a: pg.evaluate("a => import('/js/routes/router.js').then(m => m.go(...a))", list(a))
+  for s in [('month',), ('day', '2026-11-25'), ('day', '2026-11-23'), ('project',), ('export', '2026-11'), ('export', None), ('csv',), ('calc',),
+            ('history', 'u1', '2026-11-25', 'x'), ('admin',), ('org',), ('nsSettings',), ('nsExport',), ('businesses',), ('bizAdmins',), ('owner',), ('settings',)]:
+    await go(*s); await pg.wait_for_timeout(400)
+  await pg.evaluate("document.querySelectorAll('#paneAdmin details').forEach(e => e.open = true)")
+  await go('attachment', 'u2', '2026-11-25'); await pg.wait_for_timeout(500)
+  check('injected text never runs', [await pg.evaluate('window.__pwn'), await pg.evaluate("document.querySelectorAll('img[src=x],svg[onload]').length")], [[], 0])
+  check('attachment opens only as image/pdf', await pg.evaluate("Promise.all(__opened.map(u => fetch(u).then(r => r.headers.get('content-type'))))"), ['image/jpeg'])
+  await b.close()
+
 async def swipe_tabs(p):
   log('== swipe between the four tabs, and a swipe does not count as a tap')
   b, pg = await open_app(p)
@@ -190,7 +212,7 @@ async def access_states(p):
 async def main():
   threading.Thread(target=serve, daemon=True).start()
   async with async_playwright() as p:
-    await main_flow(p); await project_picker(p); await swipe_tabs(p); await access_states(p)
+    await main_flow(p); await project_picker(p); await swipe_tabs(p); await security(p); await access_states(p)
   log(f'RESULT: {"ALL PASSED" if not failures else "FAILED: " + ", ".join(failures)}')
   sys.exit(1 if failures else 0)
 
