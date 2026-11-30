@@ -36,9 +36,9 @@ def check(name, actual, expected=None):
   log(f'{"PASS" if ok else "FAIL"} {name}')
   if not ok: failures.append(name); log(f'   expected: {str(exp)[:300]}\n   actual:   {str(actual)[:300]}')
 
-async def open_app(p, user={'uid': 'u1', 'email': 'meir@x.com', 'displayName': 'מאיר'}, extra='', suffix=''):
+async def open_app(p, user={'uid': 'u1', 'email': 'meir@x.com', 'displayName': 'מאיר'}, extra='', suffix='', touch=False):
   b = await p.chromium.launch(executable_path=CHROME)
-  ctx = await b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='Asia/Jerusalem', locale='he-IL')
+  ctx = await b.new_context(viewport={'width': 390, 'height': 844}, has_touch=touch, is_mobile=touch, timezone_id='Asia/Jerusalem', locale='he-IL')
   async def route(r):
     u = r.request.url
     if 'gstatic.com/firebasejs' in u:
@@ -156,6 +156,22 @@ async def swipe_tabs(p):
   for i in range(3):
     seen.append(await pg.evaluate("document.querySelector('#tabbar .on').dataset.route")); await swipe(220)
   check('swipe without admin', seen, ['today', 'month', 'settings'])
+  await b.close()
+  # a real finger (touch events), like on a phone, also slightly diagonal
+  b, pg = await open_app(p, touch=True); cdp = await pg.context.new_cdp_session(pg)
+  async def finger(dx, dy):
+    pt = lambda x, y: [{'x': x, 'y': y, 'id': 1}]
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pt(195, 430)})
+    for k in range(1, 13):
+      await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pt(195 + dx * k / 12, 430 + dy * k / 12)}); await asyncio.sleep(0.016)
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(600)
+    return await pg.evaluate("document.querySelector('#tabbar .on').dataset.route")
+  seen = [await finger(160, 0), await finger(160, 40), await finger(160, 0), await finger(-160, 30)]
+  check('finger swipe', seen, ['month', 'admin', 'settings', 'admin'])
+  await pg.click('#tabbar [data-route=month]'); await pg.wait_for_timeout(500)
+  before = await pg.evaluate("document.getElementById('paneMonth').scrollTop")
+  await finger(0, -250)
+  check('finger scrolls down, stays on tab', [await pg.evaluate("document.getElementById('paneMonth').scrollTop") > before, await pg.evaluate("document.querySelector('#tabbar .on').dataset.route")], [True, 'month'])
   await b.close()
 
 async def access_states(p):
