@@ -11,7 +11,7 @@ import { summaryCard, memberBadges, employeeSection, presenceCard, setPresenceOp
 import { presenceList } from '../services/presenceService.js';
 import { loadTeam, watchMonths } from '../infrastructure/repositories/teamRepository.js';
 import { waUrl } from '../views/sheets/exportSheets.js';
-import { go } from '../routes/router.js';
+import { go, onTab, refreshTabs } from '../routes/router.js';
 
 /* ---- filters ---- */
 /** Team = the manager and everyone below them at every level */
@@ -90,7 +90,6 @@ function startLive(){
 function stopLiveUpdates(){ stopLive && stopLive(); stopLive = null; clearInterval(liveTimer); }
 
 export async function openAdmin(refresh){
-  $('adminView').classList.add('show');
   try{
     if(refresh || !state.team.length){
       $('aBody').innerHTML = '<div class="note" style="text-align:center;padding:24px">טוען נתונים…</div>';
@@ -114,15 +113,18 @@ function whatsappSummary(){
 /** Shows the admin tab and the business-admin-only buttons */
 export function showAdminControls(){
   $('tabAdmin').style.display = state.isAdmin ? '' : 'none';
+  $('paneAdmin').style.display = state.isAdmin ? '' : 'none';
   ['aNsSet', 'aOrg', 'aAdmins'].forEach(id => $(id).style.display = state.isSuper ? '' : 'none');
   $('aRole').textContent = (state.bizName ? state.bizName + ' · ' : '') +
     (state.isSuper ? 'אדמין העסק – רואה את כל העובדים בעסק' : state.isManager ? 'מנהל – רואה רק את העובדים שתחתיך' : '');
+  refreshTabs();
 }
-export function hideAdmin(){ stopLiveUpdates(); $('tabAdmin').style.display = 'none'; $('adminView').classList.remove('show'); }
+export function hideAdmin(){ stopLiveUpdates(); $('tabAdmin').style.display = 'none'; $('paneAdmin').style.display = 'none'; refreshTabs(); }
 
 export function initAdmin(){
   $('aRefresh').onclick = () => openAdmin(true);
-  $('aClose').onclick = () => { stopLiveUpdates(); $('adminView').classList.remove('show'); };
+  // the admin tab loads its data when it is shown, and stops the live listeners when it is left
+  onTab('admin', {enter: () => openAdmin(false), leave: stopLiveUpdates});
   $('fEmp').onchange = renderAdmin; $('fType').onchange = renderAdmin;
   $('fTeam').onchange = () => { fillEmp(); renderAdmin(); renderPresence(); };
   $('fMonth').onchange = () => { setMonthRange($('fMonth').value); renderAdmin(); };

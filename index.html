@@ -85,6 +85,7 @@
 <link rel="modulepreload" href="js/views/holidayView.js">
 <link rel="modulepreload" href="js/views/monthView.js">
 <link rel="modulepreload" href="js/views/partials.js">
+<link rel="modulepreload" href="js/views/settingsView.js">
 <link rel="modulepreload" href="js/views/sheets/businessSheets.js">
 <link rel="modulepreload" href="js/views/sheets/calcSheet.js">
 <link rel="modulepreload" href="js/views/sheets/csvSheet.js">
@@ -95,7 +96,6 @@
 <link rel="modulepreload" href="js/views/sheets/orgSheet.js">
 <link rel="modulepreload" href="js/views/sheets/ownerSheets.js">
 <link rel="modulepreload" href="js/views/sheets/projectSheet.js">
-<link rel="modulepreload" href="js/views/sheets/settingsSheet.js">
 <link rel="modulepreload" href="js/views/statusView.js">
 <link rel="modulepreload" href="js/views/todayView.js">
 <link rel="modulepreload" href="js/views/weatherView.js">
@@ -113,7 +113,9 @@
 </header>
 
 <!-- Tab: Today -->
-<div class="pane on" id="paneToday">
+<!-- The four tabs sit side by side; swipe or tap the tab bar to move between them -->
+<div class="track" id="track"><div class="slider" id="slider">
+<div class="pane" id="paneToday">
   <section class="card hero">
     <div class="today-date" id="todayDate"></div>
     <div id="holidayGreet"></div>
@@ -151,20 +153,9 @@
   </section>
 </div>
 
-<nav class="tabbar" id="tabbar">
-  <button class="on" data-route="today" data-icon="clock"><span>היום</span></button>
-  <button data-route="month" data-icon="calendar"><span>החודש</span></button>
-  <button data-route="admin" data-icon="users" id="tabAdmin" style="display:none"><span>ניהול</span></button>
-  <button data-route="settings" data-icon="settings"><span>הגדרות</span></button>
-</nav>
-
-<div class="overlay" id="ov"><div class="sheet" id="sheet"></div></div>
-<div id="wxLayer" aria-hidden="true"></div>
-<div class="toast" id="toast"></div>
-
-<!-- Admin view -->
-<div class="admin" id="adminView"><div class="inner">
-  <header><div><h1>👑 ניהול</h1><div class="note" id="aRole"></div></div><div class="hright"><button class="gear" id="aRefresh" aria-label="רענון">🔄</button><button class="gear" id="aClose" aria-label="סגירה">✕</button></div></header>
+<!-- Tab: Admin (business admins and managers) -->
+<div class="pane" id="paneAdmin" style="display:none">
+  <section class="card ahead"><div><h2 style="margin:0;font-size:18px">👑 ניהול</h2><div class="note" id="aRole"></div></div><button class="gear" id="aRefresh" aria-label="רענון">🔄</button></section>
   <div id="aPresence"></div>
   <section class="card">
     <div class="filters">
@@ -193,7 +184,25 @@
     <div class="two" style="margin-bottom:0"><button class="btn primary" id="aNs" style="background:#125e8a;border-color:#125e8a">🔗 CSV ל-NetSuite</button><button class="btn" id="aNsSet" style="display:none">⚙️ הגדרות NetSuite</button></div>
   </section>
   <div id="aBody"></div>
+</div>
+
+<!-- Tab: Settings -->
+<div class="pane" id="paneSettings"></div>
 </div></div>
+
+<div class="dots" id="tabDots"></div>
+<nav class="tabbar" id="tabbar">
+  <button class="on" data-route="today" data-icon="clock"><span>היום</span></button>
+  <button data-route="month" data-icon="calendar"><span>החודש</span></button>
+  <button data-route="admin" data-icon="users" id="tabAdmin" style="display:none"><span>ניהול</span></button>
+  <button data-route="settings" data-icon="settings"><span>הגדרות</span></button>
+</nav>
+
+<div class="overlay" id="ov"><div class="sheet" id="sheet"></div></div>
+<div id="wxLayer" aria-hidden="true"></div>
+<div class="toast" id="toast"></div>
+
+
 
 <!-- Login / join / waiting for approval -->
 <div class="login" id="login"><div class="lbox">

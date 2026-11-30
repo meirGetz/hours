@@ -1,5 +1,5 @@
 // Offline-first service worker: the app opens from the device, without waiting for the network.
-const CACHE = 'hours-v18';
+const CACHE = 'hours-v20';
 const SHELL = [
   './',
   './index.html',
@@ -76,6 +76,7 @@ const SHELL = [
   './js/views/holidayView.js',
   './js/views/monthView.js',
   './js/views/partials.js',
+  './js/views/settingsView.js',
   './js/views/sheets/businessSheets.js',
   './js/views/sheets/calcSheet.js',
   './js/views/sheets/csvSheet.js',
@@ -86,7 +87,6 @@ const SHELL = [
   './js/views/sheets/orgSheet.js',
   './js/views/sheets/ownerSheets.js',
   './js/views/sheets/projectSheet.js',
-  './js/views/sheets/settingsSheet.js',
   './js/views/statusView.js',
   './js/views/todayView.js',
   './js/views/weatherView.js'

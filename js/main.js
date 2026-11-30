@@ -16,6 +16,7 @@ import { initWeather } from './controllers/weatherController.js';
 import { initAdmin } from './controllers/adminController.js';
 import { initBusiness } from './controllers/businessController.js';
 import { initOwner } from './controllers/ownerController.js';
+import { initSettings } from './controllers/settingsController.js';
 
 function initIcons(){
   document.querySelectorAll('#tabbar [data-icon]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));
@@ -42,6 +43,7 @@ initClock();
 initAdmin();
 initBusiness();
 initOwner();
+initSettings();
 render();
 initAuth();
 

@@ -1,7 +1,5 @@
-// Route table: which controller handles which screen.
+// Route table: which controller handles which sheet. The tabs (today, month, admin, settings) are handled by the router.
 import { register } from './router.js';
-import { openAdmin } from '../controllers/adminController.js';
-import { openSettings } from '../controllers/settingsController.js';
 import { openLook } from '../controllers/lookController.js';
 import { openEdit } from '../controllers/dayController.js';
 import { openProjectPicker } from '../controllers/clockController.js';
@@ -18,8 +16,6 @@ import { openAttachment } from '../controllers/attachmentController.js';
 
 export function registerRoutes(){
   const table = {
-    admin: openAdmin,                 // full-screen admin view
-    settings: openSettings,
     look: openLook,
     day: openEdit,                    // (dk, focusAbsence)
     project: openProjectPicker,

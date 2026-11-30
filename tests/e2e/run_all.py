@@ -71,24 +71,25 @@ async def main_flow(p):
   await shot(pg, '01_today'); check('today', await text(pg, 'paneToday'))
   await pg.click('#mainBtn'); await pg.wait_for_timeout(300); await pg.click('#mainBtn'); await pg.wait_for_timeout(300)
   check('today2', await text(pg, 'paneToday'))
-  await pg.click('#tabbar button:nth-child(2)'); await pg.wait_for_timeout(400); await shot(pg, '02_month')
+  await pg.click('#tabbar [data-route=month]'); await pg.wait_for_timeout(400); await shot(pg, '02_month')
   check('month', await text(pg, 'paneMonth'))
   await pg.click('.day[data-dk="2026-11-25"]'); await pg.wait_for_timeout(300); check('edit', await text(pg, 'sheet'))
   await pg.fill('#note', 'עודכן בבדיקה'); await pg.click('#save'); await pg.wait_for_timeout(300)
-  await pg.click('#tabbar button:nth-child(1)'); await pg.wait_for_timeout(300)
+  await pg.click('#tabbar [data-route=today]'); await pg.wait_for_timeout(300)
   await pg.click('#absToday'); await pg.wait_for_timeout(300)
   await pg.click('#absSeg button[data-t="vac"]'); await pg.click('#portSeg button[data-p="0.5"]'); await pg.wait_for_timeout(100)
   check('abs', await text(pg, 'sheet')); await pg.click('#save'); await pg.wait_for_timeout(300)
   check('today3', await text(pg, 'paneToday'))
-  await pg.click('#tabbar button:nth-child(2)'); await pg.wait_for_timeout(300)
+  await pg.click('#tabbar [data-route=month]'); await pg.wait_for_timeout(300)
   await pg.click('.day[data-dk="2026-11-22"]'); await pg.wait_for_timeout(200); await pg.click('#addS'); await pg.wait_for_timeout(100)
   await pg.fill('.sess input[data-k="o"]', '17:15'); await pg.click('#save'); await pg.wait_for_timeout(300)
   await pg.click('.day[data-dk="2026-11-26"]'); await pg.wait_for_timeout(200); await pg.click('#clear'); await pg.click('#clear'); await pg.wait_for_timeout(300)
   check('month2', await text(pg, 'paneMonth'))
   await pg.click('#actBtn'); await pg.wait_for_timeout(200); await pg.click('#sheet button:has-text("ייצוא החודש")'); await pg.wait_for_timeout(300)
   exp = await pg.evaluate("document.getElementById('expTxt').textContent"); check('export', exp); await pg.click('#closeExp')
-  await pg.click('#tabbar button:nth-child(4)'); await pg.wait_for_timeout(300); check('settings', await text(pg, 'sheet'))
+  await pg.click('#tabbar [data-route=settings]'); await pg.wait_for_timeout(400); check('settings', await text(pg, 'paneSettings'))
   await pg.click('#fullBk'); await pg.wait_for_timeout(300); check('full', await pg.evaluate("document.getElementById('expTxt').textContent")); await pg.click('#closeExp')
+  await pg.click('#tabbar [data-route=month]'); await pg.wait_for_timeout(400)
   await pg.click('#actBtn'); await pg.wait_for_timeout(200); await pg.click('#sheet button:has-text("שחזור")'); await pg.wait_for_timeout(200)
   await pg.fill('#rTxt', exp); await pg.dispatch_event('#rTxt', 'input'); check('restorePrev', await text(pg, 'rPrev'))
   await pg.click('#rGo'); await pg.wait_for_timeout(300); check('month3', await text(pg, 'paneMonth'))
@@ -97,9 +98,9 @@ async def main_flow(p):
   await pg.click('#actBtn'); await pg.wait_for_timeout(200); await pg.click('#sheet button:has-text("מחשבון")'); await pg.wait_for_timeout(200)
   await pg.fill('#calcRate', '50'); await pg.dispatch_event('#calcRate', 'input'); await pg.wait_for_timeout(100)
   check('calc', await text(pg, 'sheet')); await pg.click('#calcX')
-  await pg.click('#tabbar button:nth-child(4)'); await pg.wait_for_timeout(200); await pg.click('#lookBtn'); await pg.wait_for_timeout(200)
+  await pg.click('#tabbar [data-route=settings]'); await pg.wait_for_timeout(400); await pg.click('#lookBtn'); await pg.wait_for_timeout(200)
   await pg.click('#lkTheme [data-v="dark"]'); await pg.wait_for_timeout(200); await pg.click('#lkX')
-  await pg.click('#tabbar button:nth-child(1)'); await shot(pg, '03_today_dark')
+  await pg.click('#tabbar [data-route=today]'); await shot(pg, '03_today_dark')
   await pg.click('#tabAdmin'); await pg.wait_for_timeout(800); await shot(pg, '04_admin'); check('admin', await text(pg, 'aBody'))
   check('presence', await text(pg, 'aPresence'))
   dots = await pg.evaluate("[...document.querySelectorAll('#aPresence .prow')].map(r => r.querySelector('.pname').textContent + ':' + (r.querySelector('.dot.in') ? 'in' : 'out'))")
@@ -120,7 +121,7 @@ async def main_flow(p):
   await pg.click('#aNsSet'); await pg.wait_for_timeout(500); await pg.click('#nsSave'); await pg.wait_for_timeout(300)
   await pg.click('#aAdmins'); await pg.wait_for_timeout(300); check('bizAdmins', await text(pg, 'sheet')); await pg.click('#adX')
   await pg.click('#aBody [data-hist="u1|2026-11-25"]'); await pg.wait_for_timeout(300); check('history', await text(pg, 'sheet')); await pg.click('#hX')
-  await pg.click('#aClose'); await pg.click('#bizBtn'); await pg.wait_for_timeout(200); check('biz', await text(pg, 'sheet')); await pg.click('#bzX')
+  await pg.click('#tabbar [data-route=today]'); await pg.wait_for_timeout(400); await pg.click('#bizBtn'); await pg.wait_for_timeout(200); check('biz', await text(pg, 'sheet')); await pg.click('#bzX')
   await pg.click('#ownerBtn'); await pg.wait_for_timeout(500); check('owner', await text(pg, 'sheet')); await pg.click('#owX')
   writes = [f"{w['op']} {re.sub(r'auto[0-9]{4}', 'AUTO', w['path'])}" for w in await pg.evaluate('window.__writes')]
   check('__writes', [w for w in writes if 'u2/data/m-2026-11' not in w])   # minus the simulated write from 'another device'
@@ -133,6 +134,29 @@ async def project_picker(p):
   day = await pg.evaluate("window.__db.get('businesses/b1/users/u1/data/m-2026-11').days['2026-11-29']")
   check('project on session', [day['s'][0].get('c'), day['s'][0].get('t')], ['ACME Ltd', 'Support'])
   await dump_app_logs(pg, 'project'); await b.close()
+
+async def swipe_tabs(p):
+  log('== swipe between the four tabs, and a swipe does not count as a tap')
+  b, pg = await open_app(p)
+  async def swipe(dx):
+    await pg.mouse.move(200, 420); await pg.mouse.down()
+    for k in range(1, 11): await pg.mouse.move(200 + dx * k / 10, 422); await pg.wait_for_timeout(16)
+    await pg.mouse.up(); await pg.wait_for_timeout(500)
+  seen = []
+  for i in range(4):
+    seen.append(await pg.evaluate("document.querySelector('#tabbar .on').dataset.route")); await swipe(220)
+  check('swipe order', seen, ['today', 'month', 'admin', 'settings'])
+  await swipe(-220); await swipe(-220)
+  check('swipe back', await pg.evaluate("document.querySelector('#tabbar .on').dataset.route"), 'month')
+  check('swipe did not open a day', await pg.evaluate("document.getElementById('ov').classList.contains('show')"), False)
+  await b.close()
+  # an employee without admin rights: the admin tab is skipped
+  b, pg = await open_app(p, user={'uid': 'u2', 'email': 'dana@x.com', 'displayName': 'דנה'})
+  seen = []
+  for i in range(3):
+    seen.append(await pg.evaluate("document.querySelector('#tabbar .on').dataset.route")); await swipe(220)
+  check('swipe without admin', seen, ['today', 'month', 'settings'])
+  await b.close()
 
 async def access_states(p):
   log('== who sees what: signed out, waiting for approval, no business, blocked, deactivated')
@@ -150,7 +174,7 @@ async def access_states(p):
 async def main():
   threading.Thread(target=serve, daemon=True).start()
   async with async_playwright() as p:
-    await main_flow(p); await project_picker(p); await access_states(p)
+    await main_flow(p); await project_picker(p); await swipe_tabs(p); await access_states(p)
   log(f'RESULT: {"ALL PASSED" if not failures else "FAILED: " + ", ".join(failures)}')
   sys.exit(1 if failures else 0)
 
