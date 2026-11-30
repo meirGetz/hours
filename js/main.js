@@ -49,4 +49,9 @@ tickClock(); setInterval(tickClock, 1000);
 setInterval(renderHero, 15000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) render(); });
 initWeather();
-if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if('serviceWorker' in navigator){
+  // A new version was installed while the app is open: reload once, so all files come from the same version
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if(hadController && !window.__reloading){ window.__reloading = true; location.reload(); } });
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}

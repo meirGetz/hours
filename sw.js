@@ -1,5 +1,5 @@
-// Lets the app open without internet. Always tries the newest version first (network first, cache as fallback).
-const CACHE = 'hours-v17';
+// Offline-first service worker: the app opens from the device, without waiting for the network.
+const CACHE = 'hours-v18';
 const SHELL = [
   './',
   './index.html',
@@ -91,11 +91,17 @@ const SHELL = [
   './js/views/todayView.js',
   './js/views/weatherView.js'
 ];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
+// Install: download the whole version at once, so a version is never mixed with another one.
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))));
+  self.skipWaiting();
+});
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
+// The app's own files and the Firebase SDK (versioned URLs) are served from the cache: no network on start.
+// A new version arrives as a new sw.js (CACHE name changes), which downloads the new set and replaces the old one.
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
@@ -103,11 +109,9 @@ self.addEventListener('fetch', e => {
   const sdk = u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/');
   if (!ours && !sdk) return;
   e.respondWith(
-    // no-cache: always ask the server whether the file changed (cheap 304 when it didn't),
-    // so the browser never mixes old and new modules after an update
-    fetch(e.request, ours ? {cache: 'no-cache'} : undefined).then(r => {
-      if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }
+    caches.match(e.request, {ignoreSearch: ours}).then(hit => hit || fetch(e.request).then(r => {
+      if (r.ok && sdk) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }
       return r;
-    }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || (ours ? caches.match('./index.html') : undefined)))
+    }).catch(() => ours ? caches.match('./index.html') : undefined))
   );
 });
