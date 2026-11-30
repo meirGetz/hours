@@ -10,7 +10,7 @@ const routes = new Map();
 const TABS = ['today', 'month', 'admin', 'settings'];          // tab-bar order (right to left)
 const PANE = {today: 'paneToday', month: 'paneMonth', admin: 'paneAdmin', settings: 'paneSettings'};
 const tabHooks = {};                                           // name -> {enter, leave}
-let current = 'today';
+let current = 'today', enterTimer;
 
 export function register(name, handler){ routes.set(name, handler); }
 /** Called when a tab becomes visible / stops being visible (e.g. load data, stop live listeners) */
@@ -43,7 +43,10 @@ export function showTab(name, animate = true){
   document.getElementById('tabDots').innerHTML = tabs.map(t => `<i class="${t === name ? 'on' : ''}"></i>`).join('');
   if(prev !== name){
     tabHooks[prev] && tabHooks[prev].leave && tabHooks[prev].leave();
-    tabHooks[name] && tabHooks[name].enter && tabHooks[name].enter();
+    // load the new tab after the slide finishes, so the animation stays smooth
+    clearTimeout(enterTimer);
+    const enter = () => current === name && tabHooks[name] && tabHooks[name].enter && tabHooks[name].enter();
+    if(animate) enterTimer = setTimeout(enter, 340); else enter();
   }
 }
 export const currentTab = () => current;
@@ -69,6 +72,7 @@ function initSwipe(){
       if(d.axis === 'x') try{ track.setPointerCapture(e.pointerId); }catch(x){}
     }
     if(d.axis !== 'x') return;
+    d.lastX = e.clientX;
     const max = (visibleTabs().length - 1) * width();
     let px = d.base + dx;
     if(px < 0) px /= 3; if(px > max) px = max + (px - max) / 3;   // resist at the edges
@@ -77,7 +81,7 @@ function initSwipe(){
   const end = e => {
     if(!d) return;
     if(d.axis === 'x'){
-      const dx = e.clientX - d.x, v = dx / Math.max(1, Date.now() - d.t), tabs = visibleTabs();
+      const dx = (e.type === 'pointercancel' ? (d.lastX ?? d.x) : e.clientX) - d.x, v = dx / Math.max(1, Date.now() - d.t), tabs = visibleTabs();
       let i = tabs.indexOf(current);
       if(Math.abs(dx) > width() * 0.25 || Math.abs(v) > 0.5) i += dx > 0 ? 1 : -1;   // drag right → next tab (RTL)
       showTab(tabs[Math.max(0, Math.min(tabs.length - 1, i))]);
@@ -86,7 +90,7 @@ function initSwipe(){
     d = null;
   };
   track.addEventListener('pointerup', end);
-  track.addEventListener('pointercancel', e => { if(d && d.axis === 'x') end(e); d = null; });
+  track.addEventListener('pointercancel', e => { if(d && d.axis === 'x') end(e); d = null; });   // the phone took the gesture: settle on a tab
   // a swipe must not also count as a tap on a day row or button
   track.addEventListener('click', e => { if(swallowClick){ e.stopPropagation(); e.preventDefault(); } }, true);
 }
