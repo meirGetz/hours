@@ -15,22 +15,26 @@ export const codeHash = code => sha256hex(normCode(code));
 /** The address of this app, without query or hash (so it works on any host) */
 export function appUrl(){ return location.origin + location.pathname.replace(/index\.html$/, ''); }
 
-/** The invitation text an owner sends to a new employee, with the join code */
-/** Instructions only (no code) — the code is sent as a separate WhatsApp message so it can be copied alone */
-export function inviteText(bizName){
-  return `הוזמנת לדיווח השעות של ${bizName}.
-1. היכנס/י: ${appUrl()}
-2. התחבר/י עם חשבון Google
-3. הזן/י את קוד ההצטרפות שבהודעה הבאה.
+/** A one-tap invite link that pre-fills the join code when the employee opens the app */
+export function joinLink(code){ return appUrl() + '?join=' + encodeURIComponent(code); }
 
-הקוד מיועד לעובדי העסק בלבד, אין להעביר אותו הלאה.`;
-}
-
+/** WhatsApp / mail / SMS invite: one message with the join link */
 export function joinMessage(bizName, code){
   return `הוזמנת לדיווח השעות של ${bizName}.
-1. היכנס/י: ${appUrl()}
-2. התחבר/י עם חשבון Google
-3. הזן/י את הקוד: ${code}
+להצטרפות לחץ/י על הקישור והתחבר/י עם חשבון Google:
+${joinLink(code)}
 
-הקוד מיועד לעובדי העסק בלבד, אין להעביר אותו הלאה.`;
+הקישור מיועד לעובדי העסק בלבד, אין להעביר אותו הלאה.`;
 }
+
+const PJ = 'hours.join';
+/** Called once at startup: stash any ?join=CODE and strip it from the URL (so a refresh/bookmark won't keep it) */
+export function captureJoinCode(){
+  const c = new URLSearchParams(location.search).get('join');
+  if(!c) return;
+  try{ sessionStorage.setItem(PJ, c); }catch(e){}
+  try{ const u = new URL(location.href); u.searchParams.delete('join'); history.replaceState(null, '', u.pathname + u.search + u.hash); }catch(e){}
+}
+export function pendingJoinCode(){ try{ return sessionStorage.getItem(PJ) || ''; }catch(e){ return ''; } }
+export function clearPendingJoinCode(){ try{ sessionStorage.removeItem(PJ); }catch(e){} }
+
