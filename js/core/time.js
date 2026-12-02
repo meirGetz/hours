@@ -9,6 +9,7 @@ export const monthOf = dk => dk.slice(0, 7);
 export const parseDK = dk => { const [y, m, d] = dk.split('-').map(Number); return new Date(y, m - 1, d); };
 export const hhmm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
 export const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+export const fromMin = n => { n = Math.max(0, Math.min(1439, Math.round(n))); return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); };
 export const normT = t => { const [h, m] = t.split(':'); return pad(+h) + ':' + pad(+m); };
 
 /** "YYYY-MM" → "נובמבר 2026" */

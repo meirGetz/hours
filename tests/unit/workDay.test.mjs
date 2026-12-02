@@ -67,16 +67,20 @@ test('main button: a clock-out entered ahead of time keeps the session current u
   assert.equal(activeSession({}, now), null);
 });
 
-test('partial absence by hours: absMin uses explicit minutes, works alongside attendance', () => {
-  const dk = '2026-11-25';                       // a weekday, standard 9h = 540 min
+test('partial absence by hours: absence is a time range, works alongside attendance', () => {
+  const dk = '2026-11-25';                       // a weekday
   const full = absDayMin(dk, S);
-  // attendance 07:30-15:00 (450 min) + 2.5h sick on the rest of the day
-  const day = cleanDay({s: [{i: '07:30', o: '15:00'}], a: {t: 'sick', p: 1, h: 150}});
-  assert.equal(day.a.h, 150, 'custom minutes preserved by cleanDay');
+  // attendance 07:30-15:00 (450 min) + sick 15:00-17:30 (150 min)
+  const day = cleanDay({s: [{i: '07:30', o: '15:00'}], a: {t: 'sick', p: 1, from: '15:00', to: '17:30'}});
+  assert.equal(day.a.from, '15:00'); assert.equal(day.a.to, '17:30');
   assert.equal(workMin(day, dk), 450, 'attendance counted');
-  assert.equal(absMin(day, dk, S), 150, 'absence = the explicit 2.5h, not a full/half day');
-  // counts as a fraction of a standard day, not a whole day
-  assert.ok(Math.abs(absDays(day, dk, S) - 150 / full) < 1e-9, 'absence counts as a day-fraction');
+  assert.equal(absMin(day, dk, S), 150, 'absence = the marked 2.5h range');
+  assert.ok(Math.abs(absDays(day, dk, S) - 150 / full) < 1e-9, 'counts as a day-fraction');
+});
+
+test('legacy explicit absence minutes (a.h) still honored', () => {
+  const dk = '2026-11-25';
+  assert.equal(absMin(cleanDay({a: {t: 'sick', p: 1, h: 150}}), dk, S), 150);
 });
 
 test('absence without custom hours still uses full/half portion', () => {
