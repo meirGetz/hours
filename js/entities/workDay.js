@@ -28,7 +28,8 @@ export function cleanDay(d){
   let a = null;
   if(d.a && ABS[d.a.t]){
     a = {t: d.a.t, p: d.a.p === 0.5 ? 0.5 : 1};
-    if(d.a.h != null && isFinite(d.a.h) && d.a.h > 0) a.h = Math.min(1440, Math.round(d.a.h));   // explicit absence minutes
+    if(T_RE.test(d.a.from) && T_RE.test(d.a.to) && toMin(d.a.to) > toMin(d.a.from)){ a.from = d.a.from; a.to = d.a.to; }   // the hours of the absence
+    else if(d.a.h != null && isFinite(d.a.h) && d.a.h > 0) a.h = Math.min(1440, Math.round(d.a.h));                        // legacy: explicit minutes
   }
   const out = {s, a, n: str(d.n, 500)};
   if(d.f === true) out.f = true;
@@ -64,14 +65,20 @@ export function sessMin(s, dk){
   return d;
 }
 export const workMin = (day, dk) => (day && day.s || []).reduce((a, s) => a + sessMin(s, dk), 0);
-export const absMin = (day, dk, settings) => !day || !day.a ? 0
-  : day.a.h != null ? day.a.h : absDayMin(dk, settings) * (day.a.p || 1);
-/** How much of a standard day this absence represents (for day counters): a fraction for custom hours */
+export const absMin = (day, dk, settings) => {
+  if(!day || !day.a) return 0;
+  const a = day.a;
+  if(a.from && a.to){ const d = toMin(a.to) - toMin(a.from); return d > 0 ? d : 0; }   // the marked hours of the absence
+  if(a.h != null) return a.h;                                                          // legacy explicit minutes
+  return absDayMin(dk, settings) * (a.p || 1);                                         // full / half day
+};
+/** How much of a standard day this absence represents (for day counters): a fraction for a partial absence */
 export const absDays = (day, dk, settings) => {
   if(!day || !day.a) return 0;
-  if(day.a.h == null) return day.a.p || 1;
+  const a = day.a;
+  if(!a.from && !a.to && a.h == null) return a.p || 1;
   const full = absDayMin(dk, settings);
-  return full > 0 ? day.a.h / full : 0;
+  return full > 0 ? absMin(day, dk, settings) / full : 0;
 };
 export const totalMin = (day, dk, settings) => workMin(day, dk) + absMin(day, dk, settings);
 

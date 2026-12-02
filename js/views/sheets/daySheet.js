@@ -24,15 +24,16 @@ export function daySheet({dk, draft, src, signedIn, options, def, fullMin, late,
     ${Object.keys(ABS).map(k => `<button data-t="${k}" class="${draft.a && draft.a.t === k ? 'on' : ''}">${ABS[k].e} ${ABS[k].l}</button>`).join('')}
   </div>`;
   if(draft.a){
-    const custom = draft.a.h != null;
+    const custom = draft.a.from != null || draft.a.to != null || draft.a.h != null;
     h += `<div class="seg" id="portSeg" style="margin-top:8px">
       <button data-p="1" class="${!custom && draft.a.p !== 0.5 ? 'on' : ''}">יום מלא (<span class="ltr">${fmt(fullMin)}</span>)</button>
       <button data-p="0.5" class="${!custom && draft.a.p === 0.5 ? 'on' : ''}">חצי יום (<span class="ltr">${fmt(fullMin / 2)}</span>)</button>
       <button data-p="h" class="${custom ? 'on' : ''}">שעות</button></div>`;
     if(custom){
-      const hv = +(draft.a.h / 60).toFixed(2);
-      h += `<div style="margin-top:8px"><input id="absH" class="inp ltr" inputmode="decimal" style="width:100%;text-align:left" placeholder="מספר שעות היעדרות, למשל 2.5" value="${hv || ''}"></div>
-        <div class="hint" style="margin-top:4px">למשל: אם נכחת חלק מהיום, הוסף כניסה/יציאה למעלה וכאן את שעות ההיעדרות על שאר היום.</div>`;
+      h += `<div class="sess" style="margin-top:8px"><input type="time" id="absFrom" value="${draft.a.from || ''}" class="ltr">
+        <span class="dash">←</span>
+        <input type="time" id="absTo" value="${draft.a.to || ''}" class="ltr"></div>
+        <div class="hint" style="margin-top:4px">סמן את השעות שבהן היית בהיעדרות (למשל מתום הנוכחות ועד סוף היום).</div>`;
     }
   }
   if(signedIn && isNoteType(draft.a)){
