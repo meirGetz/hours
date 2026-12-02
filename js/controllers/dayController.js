@@ -5,6 +5,7 @@ import { deepCopy } from '../core/format.js';
 import { isNoteType } from '../entities/absence.js';
 import { workMin, absMin, isLateDay, emptyDay } from '../entities/workDay.js';
 import { stdFor, absDayMin } from '../entities/settings.js';
+import { toMin, fromMin } from '../core/time.js';
 import { keyOpt, optKey } from '../entities/project.js';
 import { allOptions } from '../services/netsuiteService.js';
 import { setDay, currentDay } from '../services/dayService.js';
@@ -43,15 +44,17 @@ export function openEdit(dk, focusAbs){
     $('addS').onclick = () => { const lastO = draft.s.length && draft.s[draft.s.length - 1].o; draft.s.push({i: lastO || '08:00', o: null}); draw(); };
     $('absSeg').querySelectorAll('button').forEach(b => b.onclick = () => { draft.a = b.dataset.t ? {t: b.dataset.t, p: draft.a ? draft.a.p : 1} : null; draw(); });
     if($('portSeg')) $('portSeg').querySelectorAll('button').forEach(b => b.onclick = () => {
-      if(b.dataset.p === 'h'){ if(draft.a.h == null) draft.a.h = Math.round(absDayMin(dk, S) / 2) || 120; }   // start custom hours at half a day
-      else { draft.a.p = +b.dataset.p; delete draft.a.h; }
+      if(b.dataset.p === 'h'){
+        if(draft.a.from == null && draft.a.to == null && draft.a.h == null){     // start the range right after the last attendance
+          const lastO = draft.s.length && draft.s[draft.s.length - 1].o;
+          draft.a.from = lastO || '09:00';
+          draft.a.to = fromMin(toMin(draft.a.from) + 120);
+        }
+      } else { draft.a.p = +b.dataset.p; delete draft.a.from; delete draft.a.to; delete draft.a.h; }
       draw();
     });
-    if($('absH')) $('absH').oninput = e => {
-      const hrs = parseFloat(e.target.value.replace(',', '.'));
-      draft.a.h = isFinite(hrs) && hrs > 0 ? Math.round(hrs * 60) : 0;
-      updPrev();
-    };
+    if($('absFrom')) $('absFrom').oninput = e => { draft.a.from = e.target.value || ''; delete draft.a.h; updPrev(); };
+    if($('absTo')) $('absTo').oninput = e => { draft.a.to = e.target.value || ''; delete draft.a.h; updPrev(); };
     $('note').oninput = e => draft.n = e.target.value;
     if($('histBtn')) $('histBtn').onclick = () => go('history', state.uid, dk, '', () => draw());
     if($('resv')) $('resv').onchange = e => { if(e.target.checked) draft.r = true; else delete draft.r; };
