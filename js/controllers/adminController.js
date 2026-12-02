@@ -64,7 +64,7 @@ export function renderAdmin(){
   if(sel.length > 1) h += summaryCard(`כל העובדים (${sel.length})`, sumRows(rows), '', 'all');
   // One section per employee: summary + that employee's days (open when only one employee is shown)
   sel.forEach(u => {
-    const used = `🏖️ חופש ${fmtD(usedDays(u.months, 'vac', y + '-01-01', today))} · 🤒 מחלה ${fmtD(usedDays(u.months, 'sick', y + '-01-01', today))}`;
+    const used = `🏖️ חופש ${fmtD(usedDays(u.months, 'vac', y + '-01-01', today, u.settings))} · 🤒 מחלה ${fmtD(usedDays(u.months, 'sick', y + '-01-01', today, u.settings))}`;
     const mine = rows.filter(r => r.u === u);
     h += employeeSection(u.uid, summaryCard(`${esc(u.name)}${memberBadges(u, state.team, state.uid)} <span class="note ltr">${esc(u.email)}</span>`, sumRows(mine), `<br>נוצלו מתחילת ${y} – ${used}`), mine, sel.length === 1);
   });

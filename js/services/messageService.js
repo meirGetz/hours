@@ -29,8 +29,8 @@ export function monthText(months, settings, mk, opt = {}){
   L.push(`מול התקן: ${fmt(st.balance, true)}`);
   if(opt.leave){
     const end = mk + '-31', ys = y + '-01-01';
-    L.push(`🏖️ חופש: ${fmtD(usedDays(months, 'vac', mk + '-01', end))} ימים החודש, ${fmtD(usedDays(months, 'vac', ys, end))} מתחילת השנה`);
-    L.push(`🤒 מחלה: ${fmtD(usedDays(months, 'sick', mk + '-01', end))} ימים החודש, ${fmtD(usedDays(months, 'sick', ys, end))} מתחילת השנה`);
+    L.push(`🏖️ חופש: ${fmtD(usedDays(months, 'vac', mk + '-01', end, settings))} ימים החודש, ${fmtD(usedDays(months, 'vac', ys, end, settings))} מתחילת השנה`);
+    L.push(`🤒 מחלה: ${fmtD(usedDays(months, 'sick', mk + '-01', end, settings))} ימים החודש, ${fmtD(usedDays(months, 'sick', ys, end, settings))} מתחילת השנה`);
   }
   return L.join('\n');
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanDay, cleanMonths, sessMin, workMin, absMin, findOpen, isEmptyDay, normalizeDay } from '../../js/entities/workDay.js';
+import { cleanDay, cleanMonths, sessMin, workMin, absMin, absDays, findOpen, isEmptyDay, normalizeDay } from '../../js/entities/workDay.js';
 import { stdFor, absDayMin, fixSettings } from '../../js/entities/settings.js';
 import { tlog, S } from './helpers.mjs';
 
@@ -65,4 +65,28 @@ test('main button: a clock-out entered ahead of time keeps the session current u
   const open = {[dk.slice(0, 7)]: {days: {[dk]: {s: [{i: '08:00', o: null}], a: null, n: ''}}}};
   assert.equal(currentSession(open, now).planned, false);     // a normal open session
   assert.equal(activeSession({}, now), null);
+});
+
+test('partial absence by hours: absMin uses explicit minutes, works alongside attendance', () => {
+  const dk = '2026-11-25';                       // a weekday, standard 9h = 540 min
+  const full = absDayMin(dk, S);
+  // attendance 07:30-15:00 (450 min) + 2.5h sick on the rest of the day
+  const day = cleanDay({s: [{i: '07:30', o: '15:00'}], a: {t: 'sick', p: 1, h: 150}});
+  assert.equal(day.a.h, 150, 'custom minutes preserved by cleanDay');
+  assert.equal(workMin(day, dk), 450, 'attendance counted');
+  assert.equal(absMin(day, dk, S), 150, 'absence = the explicit 2.5h, not a full/half day');
+  // counts as a fraction of a standard day, not a whole day
+  assert.ok(Math.abs(absDays(day, dk, S) - 150 / full) < 1e-9, 'absence counts as a day-fraction');
+});
+
+test('absence without custom hours still uses full/half portion', () => {
+  const dk = '2026-11-25', full = absDayMin(dk, S);
+  assert.equal(absMin(cleanDay({a: {t: 'vac', p: 1}}), dk, S), full, 'full day');
+  assert.equal(absMin(cleanDay({a: {t: 'vac', p: 0.5}}), dk, S), full / 2, 'half day');
+  assert.equal(absDays(cleanDay({a: {t: 'vac', p: 0.5}}), dk, S), 0.5, 'half day counts as 0.5');
+});
+
+test('cleanDay rejects absurd or invalid custom absence hours', () => {
+  assert.equal(cleanDay({a: {t: 'sick', p: 1, h: -5}}).a.h, undefined, 'negative dropped');
+  assert.equal(cleanDay({a: {t: 'sick', p: 1, h: 99999}}).a.h, 1440, 'capped at 24h');
 });

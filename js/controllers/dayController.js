@@ -42,7 +42,16 @@ export function openEdit(dk, focusAbs){
     });
     $('addS').onclick = () => { const lastO = draft.s.length && draft.s[draft.s.length - 1].o; draft.s.push({i: lastO || '08:00', o: null}); draw(); };
     $('absSeg').querySelectorAll('button').forEach(b => b.onclick = () => { draft.a = b.dataset.t ? {t: b.dataset.t, p: draft.a ? draft.a.p : 1} : null; draw(); });
-    if($('portSeg')) $('portSeg').querySelectorAll('button').forEach(b => b.onclick = () => { draft.a.p = +b.dataset.p; draw(); });
+    if($('portSeg')) $('portSeg').querySelectorAll('button').forEach(b => b.onclick = () => {
+      if(b.dataset.p === 'h'){ if(draft.a.h == null) draft.a.h = Math.round(absDayMin(dk, S) / 2) || 120; }   // start custom hours at half a day
+      else { draft.a.p = +b.dataset.p; delete draft.a.h; }
+      draw();
+    });
+    if($('absH')) $('absH').oninput = e => {
+      const hrs = parseFloat(e.target.value.replace(',', '.'));
+      draft.a.h = isFinite(hrs) && hrs > 0 ? Math.round(hrs * 60) : 0;
+      updPrev();
+    };
     $('note').oninput = e => draft.n = e.target.value;
     if($('histBtn')) $('histBtn').onclick = () => go('history', state.uid, dk, '', () => draw());
     if($('resv')) $('resv').onchange = e => { if(e.target.checked) draft.r = true; else delete draft.r; };

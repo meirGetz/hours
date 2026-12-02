@@ -1,6 +1,6 @@
 // Month statistics and leave-day counts.
 import { ABS, LEAVE_TYPES, absCounter } from '../entities/absence.js';
-import { workMin, absMin, eachDay } from '../entities/workDay.js';
+import { workMin, absMin, absDays, eachDay } from '../entities/workDay.js';
 import { stdFor } from '../entities/settings.js';
 
 export function monthStats(months, settings, mk){
@@ -11,17 +11,17 @@ export function monthStats(months, settings, mk){
     work += w; abs += ab;
     if(w > 0) worked++;
     if(w > 0 || d.a) balance += w + ab - stdFor(dk, settings);
-    if(d.a) a[d.a.t] += d.a.p || 1;
+    if(d.a) a[d.a.t] += absDays(d, dk, settings);
   }
   return {work, abs, total: work + abs, worked, a, balance};
 }
 
 /** Vacation / sick days used between two dates (child and parent sickness count as sick) */
-export function usedDays(months, kind, fromDK, toDK){
+export function usedDays(months, kind, fromDK, toDK, settings){
   let u = 0;
   eachDay(months, (dk, d) => {
     if(dk < fromDK || dk > toDK) return;
-    if(d.a && LEAVE_TYPES[kind].includes(d.a.t)) u += d.a.p || 1;
+    if(d.a && LEAVE_TYPES[kind].includes(d.a.t)) u += absDays(d, dk, settings);
   });
   return u;
 }

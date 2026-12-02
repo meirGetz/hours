@@ -11,8 +11,8 @@ import { absChip, sessHtml } from './partials.js';
 
 function usageHtml(mk){
   const y = mk.slice(0, 4), last = mk + '-31';
-  const box = (k, t) => `<div class="lv">${t}<div class="big">${fmtD(usedDays(state.months, k, mk + '-01', last))} <span style="font-size:13px;font-weight:500">ימים החודש</span></div>
-    <div class="sub">מתחילת ${y}: ${fmtD(usedDays(state.months, k, y + '-01-01', last))} ימים</div></div>`;
+  const box = (k, t) => `<div class="lv">${t}<div class="big">${fmtD(usedDays(state.months, k, mk + '-01', last, state.settings))} <span style="font-size:13px;font-weight:500">ימים החודש</span></div>
+    <div class="sub">מתחילת ${y}: ${fmtD(usedDays(state.months, k, y + '-01-01', last, state.settings))} ימים</div></div>`;
   return `<div class="leave">${box('vac', '🏖️ חופש')}${box('sick', '🤒 מחלה (כולל ילד והורה)')}</div>`;
 }
 

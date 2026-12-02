@@ -25,7 +25,11 @@ export function cleanDay(d){
     if(x.c || x.t){ o.c = str(x.c); o.t = str(x.t); }
     return o;
   });
-  const a = d.a && ABS[d.a.t] ? {t: d.a.t, p: d.a.p === 0.5 ? 0.5 : 1} : null;
+  let a = null;
+  if(d.a && ABS[d.a.t]){
+    a = {t: d.a.t, p: d.a.p === 0.5 ? 0.5 : 1};
+    if(d.a.h != null && isFinite(d.a.h) && d.a.h > 0) a.h = Math.min(1440, Math.round(d.a.h));   // explicit absence minutes
+  }
   const out = {s, a, n: str(d.n, 500)};
   if(d.f === true) out.f = true;
   if(d.r === true) out.r = true;
@@ -60,7 +64,15 @@ export function sessMin(s, dk){
   return d;
 }
 export const workMin = (day, dk) => (day && day.s || []).reduce((a, s) => a + sessMin(s, dk), 0);
-export const absMin = (day, dk, settings) => day && day.a ? absDayMin(dk, settings) * (day.a.p || 1) : 0;
+export const absMin = (day, dk, settings) => !day || !day.a ? 0
+  : day.a.h != null ? day.a.h : absDayMin(dk, settings) * (day.a.p || 1);
+/** How much of a standard day this absence represents (for day counters): a fraction for custom hours */
+export const absDays = (day, dk, settings) => {
+  if(!day || !day.a) return 0;
+  if(day.a.h == null) return day.a.p || 1;
+  const full = absDayMin(dk, settings);
+  return full > 0 ? day.a.h / full : 0;
+};
 export const totalMin = (day, dk, settings) => workMin(day, dk) + absMin(day, dk, settings);
 
 /* ---- Lookups in a months map ---- */
