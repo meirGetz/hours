@@ -102,6 +102,10 @@ async def main_flow(p):
   await pg.click('#lkTheme [data-v="dark"]'); await pg.wait_for_timeout(200); await pg.click('#lkX')
   await pg.click('#tabbar [data-route=today]'); await shot(pg, '03_today_dark')
   await pg.click('#tabAdmin'); await pg.wait_for_timeout(800); await shot(pg, '04_admin'); check('admin', await text(pg, 'aBody'))
+  # the "waiting for approval" alert must sit at the very top of the admin tab (above the presence card), seen without scrolling
+  pend = await pg.evaluate("""(() => { const a = document.getElementById('aPend'), pr = document.getElementById('aPresence');
+    if(!a) return 'missing'; return a.getBoundingClientRect().top < pr.getBoundingClientRect().top ? 'top' : 'below'; })()""")
+  check('pending alert at top of admin', pend, 'top')
   check('presence', await text(pg, 'aPresence'))
   dots = await pg.evaluate("[...document.querySelectorAll('#aPresence .prow')].map(r => r.querySelector('.pname').textContent + ':' + (r.querySelector('.dot.in') ? 'in' : 'out'))")
   check('presence dots', dots, ['מאיר:in', 'דנה:out'])
