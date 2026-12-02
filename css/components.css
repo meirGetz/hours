@@ -138,3 +138,8 @@ pre.export{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:
 .dot.out{background:#d0493f}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb, #22b35e 25%, transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb, #22b35e 0%, transparent)}}
 @media (prefers-reduced-motion:reduce){.dot.in{animation:none}}
+
+/* Pending-approval alert at the top of the admin tab */
+.pendcard{display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:var(--gold-soft);border:1px solid var(--gold);color:var(--gold);border-radius:14px;padding:13px 15px;margin-bottom:12px;font-size:15px;font-weight:600;cursor:pointer}
+.pendcard .big{font-size:20px}
+.pendcard .arrow{margin-right:auto;opacity:.7}

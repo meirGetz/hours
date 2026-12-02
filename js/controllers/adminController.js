@@ -51,8 +51,12 @@ export function adminRows(){
 export function renderAdmin(){
   const rows = adminRows(), today = todayKey(), y = today.slice(0, 4), sel = selectedUsers();
   const pending = state.isSuper ? state.team.filter(u => !u.org && u.uid !== state.uid) : [];
+  // Pending-approval alert sits at the very top of the admin tab, so it is seen without scrolling
+  $('aPending').innerHTML = pending.length
+    ? `<button class="pendcard" id="aPend"><span class="big">⏳</span><span>${pending.length === 1 ? 'עובד אחד ממתין לאישור' : pending.length + ' עובדים ממתינים לאישור'}<br><span style="font-weight:400;font-size:13px">לחץ לאישור ושיבוץ בעץ</span></span><span class="arrow">←</span></button>`
+    : '';
+  if($('aPend')) $('aPend').onclick = () => go('org');
   let h = '';
-  if(pending.length) h += `<button class="btn" id="aPend" style="width:100%;margin-bottom:10px;background:#fff3d6;border-color:#f0d89a;color:#8a5a00">⏳ ${pending.length} ממתינים לאישור – לחץ לאישור ושיבוץ</button>`;
   if(!state.team.length) h += '<div class="card note" style="text-align:center">עדיין אין משתמשים</div>';
   if(sel.length > 1) h += summaryCard(`כל העובדים (${sel.length})`, sumRows(rows), '', 'all');
   // One section per employee: summary + that employee's days (open when only one employee is shown)
@@ -65,7 +69,6 @@ export function renderAdmin(){
   const wasOpen = new Set([...body.querySelectorAll('details.days[open]')].map(d => d.dataset.uid));
   body.innerHTML = h;
   body.querySelectorAll('details.days').forEach(d => { if(wasOpen.has(d.dataset.uid)) d.open = true; });
-  if($('aPend')) $('aPend').onclick = () => go('org');
   body.querySelectorAll('[data-hist]').forEach(b => b.onclick = () => { const [u2, d2] = b.dataset.hist.split('|'); go('history', u2, d2, (state.team.find(x => x.uid === u2) || {}).name); });
   body.querySelectorAll('[data-att]').forEach(b => b.onclick = () => { const [u2, d2] = b.dataset.att.split('|'); go('attachment', u2, d2); });
 }
