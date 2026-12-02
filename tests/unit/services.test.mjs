@@ -139,3 +139,13 @@ test('joinLink + joinMessage: one message carrying an invite link with the code'
   assert.ok(m.includes('מוסך כהן'), 'business name');
   assert.ok(m.includes('?join=K7PM-3QRX-9TLD'), 'invite link with code');
 });
+
+test('excelCsv shows a partial absence as its time range, not "מלא"', async () => {
+  const { S } = await import('./helpers.mjs');
+  const u = {name: 'מאיר', email: 'm@x.com', settings: S};
+  const row = {u, dk: '2026-11-24', d: {s: [{i: '07:30', o: '15:00'}], a: {t: 'sick', p: 1, from: '15:00', to: '17:30'}}, w: 450, ab: 150, tot: 600, std: 540};
+  const line = excelCsv([row]).split('\r\n')[1];
+  assert.ok(line.includes('15:00\u201317:30'), 'range in the "part of day" column');
+  assert.ok(!line.includes('מלא'), 'not labelled a full day');
+  assert.ok(line.includes('2:30'), 'absence hours shown');
+});
