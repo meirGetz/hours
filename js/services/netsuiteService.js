@@ -47,7 +47,7 @@ export function nsBuild(nsCfg, rowsIn){
     });
     if(r.d.a){
       const mp = nsCfg.map[r.d.a.t];
-      push('A', mp.customer, mp.task, r.ab, (r.d.a.p === 0.5 ? 'חצי יום ' : '') + ABS[r.d.a.t].l + (r.d.f ? ' (אישור מצורף)' : ''));
+      push('A', mp.customer, mp.task, r.ab, (r.d.a.from ? r.d.a.from + '–' + r.d.a.to + ' ' : r.d.a.p === 0.5 ? 'חצי יום ' : '') + ABS[r.d.a.t].l + (r.d.f ? ' (אישור מצורף)' : ''));
     }
   });
   return {out, issues};

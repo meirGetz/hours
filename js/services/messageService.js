@@ -15,7 +15,7 @@ export function monthText(months, settings, mk, opt = {}){
     const d = days[dk], bits = [];
     const sess = (d.s || []).map(s => `${s.i}–${s.o || '…'}`).join(', ');
     if(sess) bits.push(`${sess} (${fmt(workMin(d, dk))})${d.r ? ' 🪖 מילואים' : ''}`);
-    if(d.a) bits.push(`${ABS[d.a.t].e} ${d.a.p === 0.5 ? 'חצי יום ' : ''}${ABS[d.a.t].l} (${fmt(absMin(d, dk, settings))})`);
+    if(d.a) bits.push(`${ABS[d.a.t].e} ${d.a.from ? d.a.from + '–' + d.a.to + ' ' : d.a.p === 0.5 ? 'חצי יום ' : ''}${ABS[d.a.t].l} (${fmt(absMin(d, dk, settings))})`);
     let line = `${dayLabel(dk)}: ` + bits.join(' + ');
     if(sess && d.a) line += ` = ${fmt(totalMin(d, dk, settings))}`;
     if(d.n) line += ` – ${d.n.replace(/\s+/g, ' ')}`;
