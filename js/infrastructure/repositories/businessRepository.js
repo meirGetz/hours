@@ -35,11 +35,11 @@ export async function listBusinesses(){
 /** True while data of the old single-business version still exists */
 export async function hasLegacyData(){ try{ return !(await getDocs(query(rootCol('users'), limit(1)))).empty; }catch(e){ return false; } }
 
-export async function createBusiness(name, adminEmail, hash){
+export async function createBusiness(name, adminEmail, hash, code){
   const bref = doc(collection(db, 'businesses'));
   const batch = writeBatch(db);
   batch.set(bref, {name, createdAt: todayKey(), joinOpen: true, migration: false, active: true});
-  batch.set(rootDoc('ownerData', bref.id), {codeHash: hash});
+  batch.set(rootDoc('ownerData', bref.id), {codeHash: hash, code});   // code lives only here, readable only by the platform owner
   batch.set(rootDoc('joinCodes', hash), {bid: bref.id, active: true});
   if(adminEmail) batch.set(rootDoc('businesses', bref.id, 'admins', adminEmail), {role: 'admin'});
   await batch.commit();
@@ -47,14 +47,16 @@ export async function createBusiness(name, adminEmail, hash){
 }
 async function codeHashOf(bid){ const od = await getDoc(rootDoc('ownerData', bid)); return od.exists() ? od.data().codeHash : null; }
 /** Replaces the join code (members who already joined are not affected) */
-export async function replaceCode(b, hash){
+export async function replaceCode(b, hash, code){
   const old = await codeHashOf(b.id);
   const batch = writeBatch(db);
   if(old) batch.delete(rootDoc('joinCodes', old));
   batch.set(rootDoc('joinCodes', hash), {bid: b.id, active: b.joinOpen !== false});
-  batch.set(rootDoc('ownerData', b.id), {codeHash: hash});
+  batch.set(rootDoc('ownerData', b.id), {codeHash: hash, code});
   await batch.commit();
 }
+/** The current join code of a business, for re-sending an invite (owner-only; '' for businesses created before codes were saved) */
+export async function getOwnerCode(bid){ const od = await getDoc(rootDoc('ownerData', bid)); return od.exists() ? (od.data().code || '') : ''; }
 export async function setJoinOpen(b, open){
   const h = await codeHashOf(b.id);
   const batch = writeBatch(db);
