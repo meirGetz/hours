@@ -16,6 +16,16 @@ export const codeHash = code => sha256hex(normCode(code));
 export function appUrl(){ return location.origin + location.pathname.replace(/index\.html$/, ''); }
 
 /** The invitation text an owner sends to a new employee, with the join code */
+/** Instructions only (no code) — the code is sent as a separate WhatsApp message so it can be copied alone */
+export function inviteText(bizName){
+  return `הוזמנת לדיווח השעות של ${bizName}.
+1. היכנס/י: ${appUrl()}
+2. התחבר/י עם חשבון Google
+3. הזן/י את קוד ההצטרפות שבהודעה הבאה.
+
+הקוד מיועד לעובדי העסק בלבד, אין להעביר אותו הלאה.`;
+}
+
 export function joinMessage(bizName, code){
   return `הוזמנת לדיווח השעות של ${bizName}.
 1. היכנס/י: ${appUrl()}

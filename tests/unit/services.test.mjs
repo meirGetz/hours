@@ -130,3 +130,13 @@ test('joinMessage: includes the business name, the code, and the app link', asyn
   assert.ok(msg.includes('K7PM-3QRX-9TLD'), 'code');
   assert.ok(msg.includes('https://meirgetz.github.io/hours/'), 'app link');
 });
+
+test('inviteText: explanation only, no code (code is sent as a separate message)', async () => {
+  globalThis.location = { origin: 'https://meirgetz.github.io', pathname: '/hours/index.html', search: '', hash: '' };
+  const { inviteText } = await import('../../js/entities/joinCode.js');
+  const t = inviteText('מוסך כהן');
+  assert.ok(t.includes('מוסך כהן'), 'business name');
+  assert.ok(t.includes('https://meirgetz.github.io/hours/'), 'app link');
+  assert.ok(!t.includes('K7PM'), 'no code value leaks in');
+  assert.ok(t.includes('הודעה הבאה'), 'points to the code message');
+});
