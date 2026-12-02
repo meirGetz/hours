@@ -4,7 +4,7 @@ import { state } from '../core/state.js';
 import { $, toast, openSheet, setSheet, closeSheet, sheetEl } from '../core/dom.js';
 import { esc, EMAIL_RE } from '../core/format.js';
 import { genCode, codeHash, joinMessage } from '../entities/joinCode.js';
-import { listBusinesses, hasLegacyData, createBusiness, replaceCode, setJoinOpen, setActive, addBusinessAdmin } from '../infrastructure/repositories/businessRepository.js';
+import { listBusinesses, hasLegacyData, createBusiness, replaceCode, setJoinOpen, setActive, addBusinessAdmin, getOwnerCode } from '../infrastructure/repositories/businessRepository.js';
 import { migrateLegacy } from '../infrastructure/repositories/migrationRepository.js';
 import { showLogin } from '../views/statusView.js';
 import { loading } from '../views/partials.js';
@@ -43,11 +43,21 @@ export async function openOwner(){
     const name = $('nbName').value.trim().slice(0, 80), em = $('nbAdmin').value.trim().toLowerCase();
     if(!name){ $('nbMsg').textContent = 'צריך שם לעסק'; return; }
     if(em && !EMAIL_RE.test(em)){ $('nbMsg').textContent = 'המייל לא תקין'; return; }
-    try{ const code = genCode(); await createBusiness(name, em, await codeHash(code)); showCodeOnce(name, code); }
+    try{ const code = genCode(); await createBusiness(name, em, await codeHash(code), code); showCodeOnce(name, code); }
     catch(e){ $('nbMsg').textContent = 'היצירה נכשלה (' + (e.code || '') + ')'; }
   };
   sh.querySelectorAll('[data-code]').forEach(btn => btn.onclick = async () => {
-    try{ const b = find(btn.dataset.code), code = genCode(); await replaceCode(b, await codeHash(code)); showCodeOnce(b.name, code); }catch(e){ fail(e); }
+    try{ const b = find(btn.dataset.code), code = genCode(); await replaceCode(b, await codeHash(code), code); showCodeOnce(b.name, code); }catch(e){ fail(e); }
+  });
+  // "צרף עובד": show the saved code's invite again, without replacing it (legacy businesses: make one now)
+  sh.querySelectorAll('[data-add]').forEach(btn => btn.onclick = async () => {
+    const b = find(btn.dataset.add);
+    if(!b.active){ toast('העסק מושבת – הפעל אותו קודם'); return; }
+    try{
+      let code = await getOwnerCode(b.id);
+      if(!code){ code = genCode(); await replaceCode(b, await codeHash(code), code); }
+      showCodeOnce(b.name, code);
+    }catch(e){ fail(e); }
   });
   sh.querySelectorAll('[data-tog]').forEach(btn => btn.onclick = async () => {
     const b = find(btn.dataset.tog);
