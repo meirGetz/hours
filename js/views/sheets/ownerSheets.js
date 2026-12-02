@@ -6,6 +6,10 @@ export const codeOnceSheet = ({name, code}) => `<h3>🔑 קוד הצטרפות �
   <div class="preview ltr" style="font-size:28px;font-weight:800;letter-spacing:3px">${esc(code)}</div>
   <div class="hint" style="color:var(--out);margin-top:10px;line-height:1.7"><b>הקוד מוצג פעם אחת בלבד</b> ולא נשמר בשום מקום – גם לא אצלנו. העתק ושלח אותו עכשיו לאדמין של העסק או לעובדים. אם הוא יאבד, מייצרים קוד חדש (מי שכבר הצטרף לא נפגע).</div>
   <div class="two" style="margin-top:12px"><button class="btn green" id="cWa">💬 שליחה בוואטסאפ</button><button class="btn primary" id="cCopy">📋 העתקת הקוד</button></div>
+  <div id="cWaStep2" style="display:none;margin-top:8px">
+    <div class="note" style="background:var(--gold-soft);border:1px solid var(--gold);color:var(--gold);border-radius:12px;padding:10px 12px;font-size:13px">ההסבר נפתח בוואטסאפ. עכשיו שלח/י לאותו אדם גם את הקוד, כהודעה נפרדת שאפשר להעתיק בלחיצה 👇</div>
+    <button class="btn green" id="cWaCode" style="width:100%;margin-top:6px">🔑 שליחת הקוד כהודעה שנייה</button>
+  </div>
   <button class="btn" id="cShare" style="width:100%;margin-top:6px">📤 שליחה בדרך אחרת (מייל / SMS)</button>
   <button class="btn" id="cDone" style="width:100%;margin-top:6px">סיימתי, הקוד אצלי</button>`;
 

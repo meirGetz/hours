@@ -31,7 +31,10 @@ function fillFilters(){
   const mgrs = team.filter(m => below(m).length);
   $('fTeam').innerHTML = `<option value="">${state.isSuper ? 'כל הארגון' : 'כל הצוות שלי'}</option>` +
     mgrs.map(m => `<option value="${esc(m.uid)}">הצוות של ${esc(m.name)} (${below(m).length + 1})</option>`).join('');
-  if(mgrs.some(m => m.uid === curT)) $('fTeam').value = curT;
+  // Default to my own team (my subtree) rather than the whole org; a choice made this visit still sticks
+  const myTeam = mgrs.some(m => m.uid === state.uid) ? state.uid : '';
+  const want = curT || myTeam;
+  if([...$('fTeam').options].some(o => o.value === want)) $('fTeam').value = want;
   fillEmp();
   const mks = new Set([monthOf(todayKey())]);
   team.forEach(u => Object.keys(u.months).forEach(k => mks.add(k)));
