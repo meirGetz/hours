@@ -3,7 +3,7 @@
 import { state } from '../core/state.js';
 import { $, toast, openSheet, setSheet, closeSheet, sheetEl } from '../core/dom.js';
 import { esc, EMAIL_RE } from '../core/format.js';
-import { genCode, codeHash, joinMessage, inviteText } from '../entities/joinCode.js';
+import { genCode, codeHash, joinMessage } from '../entities/joinCode.js';
 import { listBusinesses, hasLegacyData, createBusiness, replaceCode, setJoinOpen, setActive, addBusinessAdmin } from '../infrastructure/repositories/businessRepository.js';
 import { migrateLegacy } from '../infrastructure/repositories/migrationRepository.js';
 import { showLogin } from '../views/statusView.js';
@@ -17,9 +17,7 @@ const fail = e => toast('נכשל (' + (e.code || '') + ')');
 function showCodeOnce(name, code){
   openSheet(codeOnceSheet({name, code}));
   const msg = joinMessage(name, code);
-  // WhatsApp: send the explanation first, then reveal a button to send the code as its own message (so it can be copied alone)
-  $('cWa').onclick = () => { window.open(waUrl(inviteText(name)), '_blank'); $('cWaStep2').style.display = ''; };
-  $('cWaCode').onclick = () => window.open(waUrl(code), '_blank');
+  $('cWa').onclick = () => window.open(waUrl(msg), '_blank');
   $('cCopy').onclick = async () => { try{ await navigator.clipboard.writeText(code); toast('הקוד הועתק ✔︎'); }catch(e){ toast('סמן והעתק ידנית'); } };
   // Mail, SMS, or any other app the phone offers; falls back to copying the message
   $('cShare').onclick = async () => {

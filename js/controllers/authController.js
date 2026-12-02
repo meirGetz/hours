@@ -3,6 +3,7 @@
 //   approved → the app, with live sync of the user's data.
 import { state, resetUserData } from '../core/state.js';
 import { $ } from '../core/dom.js';
+import { pendingJoinCode } from '../entities/joinCode.js';
 import { esc } from '../core/format.js';
 import { auth, initFirebase, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, clearOfflineCache } from '../infrastructure/firebase.js';
 import { fixSettings } from '../entities/settings.js';
@@ -53,7 +54,9 @@ function showJoinScreen(user){
   state.blockedMode = true;
   $('loginTxt').innerHTML = '<div dir="ltr"><b>🏢 Join your business</b><br>Enter the business code you received from your administrator.</div>';
   $('loginErr').innerHTML = `<span class="ltr">${esc(user.email || '')}</span>`;
-  show('joinBox', true); $('joinCode').value = ''; $('joinMsg').textContent = '';
+  // If the employee arrived via an invite link (?join=CODE), the code is already filled in — they just tap Join
+  const pj = pendingJoinCode();
+  show('joinBox', true); $('joinCode').value = pj; $('joinMsg').textContent = pj ? '✓ הקוד מולא מהקישור – לחצ/י להצטרפות' : '';
   show('ownerBtn2', state.isPlatform);
   $('gBtn').textContent = 'Sign out'; show('gBtn', true);
   state.months = {}; render(); setSync(''); showLogin(true);
