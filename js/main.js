@@ -17,6 +17,7 @@ import { initAdmin } from './controllers/adminController.js';
 import { initBusiness } from './controllers/businessController.js';
 import { initOwner } from './controllers/ownerController.js';
 import { initSettings } from './controllers/settingsController.js';
+import { captureJoinCode } from './entities/joinCode.js';
 
 function initIcons(){
   document.querySelectorAll('#tabbar [data-icon]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));
@@ -45,6 +46,7 @@ initBusiness();
 initOwner();
 initSettings();
 render();
+captureJoinCode();   // stash ?join=CODE before sign-in, so it survives the Google redirect
 initAuth();
 
 tickClock(); setInterval(tickClock, 1000);

@@ -2,7 +2,7 @@
 import { state } from '../core/state.js';
 import { $, toast, openSheet, closeSheet, sheetEl } from '../core/dom.js';
 import { EMAIL_RE } from '../core/format.js';
-import { normCode, codeHash } from '../entities/joinCode.js';
+import { normCode, codeHash, clearPendingJoinCode, pendingJoinCode } from '../entities/joinCode.js';
 import { findJoinCode, addMembership } from '../infrastructure/repositories/businessRepository.js';
 import { listAdmins, addAdmin, removeAdmin } from '../infrastructure/repositories/teamRepository.js';
 import { saveBid } from '../infrastructure/repositories/localStore.js';
@@ -25,6 +25,7 @@ export async function joinWithCode(inputEl, msgEl){
     if(!bid){ msgEl.textContent = '❌ Invalid or inactive code.'; return; }
     if(!state.myBiz.some(x => x.id === bid)) await addMembership(me.uid, bid, h);
     saveBid(me.uid, bid);
+    clearPendingJoinCode();
     msgEl.textContent = '✅ Joined. Loading…';
     location.reload();
   }catch(e){ msgEl.textContent = '❌ Could not join (' + (e.code || e.message) + ')'; }
@@ -35,6 +36,7 @@ function switchBiz(bid){ saveBid(auth.currentUser.uid, bid); location.reload(); 
 export function openBizSwitcher(){
   openSheet(switcherSheet({list: state.myBiz, bid: state.bid}));
   sheetEl().querySelectorAll('[data-biz]').forEach(b => b.onclick = () => { if(b.dataset.biz !== state.bid) switchBiz(b.dataset.biz); else closeSheet(); });
+  $('joinCode2').value = pendingJoinCode();
   $('joinBtn2').onclick = () => joinWithCode($('joinCode2'), $('joinMsg2'));
   $('bzX').onclick = () => { closeSheet(); if(state.blockedMode) showLogin(true); };
 }

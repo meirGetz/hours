@@ -200,6 +200,19 @@ async def swipe_tabs(p):
   check('finger scrolls down, stays on tab', [await pg.evaluate("document.getElementById('paneMonth').scrollTop") > before, await pg.evaluate("document.querySelector('#tabbar .on').dataset.route")], [True, 'month'])
   await b.close()
 
+async def invite_link(p):
+  log('== invite link: ?join=CODE pre-fills the join field for a new employee, and is stripped from the URL')
+  b, pg = await open_app(p, user={'uid': 'u9', 'email': 'newbie@x.com', 'displayName': 'עובד חדש'}, suffix='?join=K7PM-3QRX-9TLD')
+  r = await pg.evaluate("""(() => ({
+    joinBox: getComputedStyle(document.getElementById('joinBox')).display !== 'none',
+    field: document.getElementById('joinCode').value,
+    urlClean: location.search === '',
+    stash: sessionStorage.getItem('hours.join')
+  }))()""")
+  check('invite link pre-fills code', [r['joinBox'], r['field'], r['urlClean'], r['stash']],
+        [True, 'K7PM-3QRX-9TLD', True, 'K7PM-3QRX-9TLD'])
+  await b.close()
+
 async def access_states(p):
   log('== who sees what: signed out, waiting for approval, no business, blocked, deactivated')
   cases = [('signed out', None, '', 'התחברות עם Google'), ('waiting', {'uid': 'u3', 'email': 'yossi@x.com', 'displayName': 'יוסי'}, '', 'Waiting for admin approval'),
@@ -216,7 +229,7 @@ async def access_states(p):
 async def main():
   threading.Thread(target=serve, daemon=True).start()
   async with async_playwright() as p:
-    await main_flow(p); await project_picker(p); await swipe_tabs(p); await security(p); await access_states(p)
+    await main_flow(p); await project_picker(p); await swipe_tabs(p); await security(p); await invite_link(p); await access_states(p)
   log(f'RESULT: {"ALL PASSED" if not failures else "FAILED: " + ", ".join(failures)}')
   sys.exit(1 if failures else 0)
 
