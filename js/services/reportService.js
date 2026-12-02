@@ -1,7 +1,7 @@
 // Filtering and summing report rows for the admin view and the CSV exports.
 // A "user" here is {uid, name, email, months, settings}.
 import { absCounter } from '../entities/absence.js';
-import { workMin, absMin } from '../entities/workDay.js';
+import { workMin, absMin, absDays } from '../entities/workDay.js';
 import { stdFor } from '../entities/settings.js';
 
 /** Day filter of the admin view */
@@ -42,7 +42,7 @@ export function sumRows(rows){
     r.work += x.w; r.abs += x.ab; r.total += x.tot;
     if(x.w > 0) r.days++;
     if(x.w > 0 || x.d.a) r.balance += x.tot - x.std;
-    if(x.d.a) r.a[x.d.a.t] += x.d.a.p || 1;
+    if(x.d.a) r.a[x.d.a.t] += absDays(x.d, x.dk, x.u.settings);
   });
   return r;
 }
