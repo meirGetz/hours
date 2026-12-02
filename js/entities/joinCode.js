@@ -11,3 +11,16 @@ export async function sha256hex(t){
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
 export const codeHash = code => sha256hex(normCode(code));
+
+/** The address of this app, without query or hash (so it works on any host) */
+export function appUrl(){ return location.origin + location.pathname.replace(/index\.html$/, ''); }
+
+/** The invitation text an owner sends to a new employee, with the join code */
+export function joinMessage(bizName, code){
+  return `הוזמנת לדיווח השעות של ${bizName}.
+1. היכנס/י: ${appUrl()}
+2. התחבר/י עם חשבון Google
+3. הזן/י את הקוד: ${code}
+
+הקוד מיועד לעובדי העסק בלבד, אין להעביר אותו הלאה.`;
+}

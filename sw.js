@@ -1,5 +1,5 @@
 // Offline-first service worker: the app opens from the device, without waiting for the network.
-const CACHE = 'hours-v22';
+const CACHE = 'hours-v23';
 const SHELL = [
   './',
   './index.html',

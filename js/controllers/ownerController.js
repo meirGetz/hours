@@ -3,19 +3,27 @@
 import { state } from '../core/state.js';
 import { $, toast, openSheet, setSheet, closeSheet, sheetEl } from '../core/dom.js';
 import { esc, EMAIL_RE } from '../core/format.js';
-import { genCode, codeHash } from '../entities/joinCode.js';
+import { genCode, codeHash, joinMessage } from '../entities/joinCode.js';
 import { listBusinesses, hasLegacyData, createBusiness, replaceCode, setJoinOpen, setActive, addBusinessAdmin } from '../infrastructure/repositories/businessRepository.js';
 import { migrateLegacy } from '../infrastructure/repositories/migrationRepository.js';
 import { showLogin } from '../views/statusView.js';
 import { loading } from '../views/partials.js';
 import { ownerSheet, codeOnceSheet } from '../views/sheets/ownerSheets.js';
+import { waUrl } from '../views/sheets/exportSheets.js';
 
 const fail = e => toast('נכשל (' + (e.code || '') + ')');
 
 /** The code is created in the browser, shown once, and stored only as a hash */
 function showCodeOnce(name, code){
   openSheet(codeOnceSheet({name, code}));
+  const msg = joinMessage(name, code);
+  $('cWa').onclick = () => window.open(waUrl(msg), '_blank');
   $('cCopy').onclick = async () => { try{ await navigator.clipboard.writeText(code); toast('הקוד הועתק ✔︎'); }catch(e){ toast('סמן והעתק ידנית'); } };
+  // Mail, SMS, or any other app the phone offers; falls back to copying the message
+  $('cShare').onclick = async () => {
+    try{ if(navigator.share){ await navigator.share({text: msg}); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
+    try{ await navigator.clipboard.writeText(msg); toast('ההודעה הועתקה – הדבק אותה במייל או ב-SMS'); }catch(e){ toast('העתק את הקוד ידנית'); }
+  };
   $('cDone').onclick = () => { sheetEl().innerHTML = ''; openOwner(); };
 }
 

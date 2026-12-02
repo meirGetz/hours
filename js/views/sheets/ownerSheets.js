@@ -5,7 +5,9 @@ const INP = 'style="width:100%;font-size:15px;padding:9px;border:1px solid var(-
 export const codeOnceSheet = ({name, code}) => `<h3>🔑 קוד הצטרפות – ${esc(name)}</h3>
   <div class="preview ltr" style="font-size:28px;font-weight:800;letter-spacing:3px">${esc(code)}</div>
   <div class="hint" style="color:var(--out);margin-top:10px;line-height:1.7"><b>הקוד מוצג פעם אחת בלבד</b> ולא נשמר בשום מקום – גם לא אצלנו. העתק ושלח אותו עכשיו לאדמין של העסק או לעובדים. אם הוא יאבד, מייצרים קוד חדש (מי שכבר הצטרף לא נפגע).</div>
-  <div class="actions" style="flex-direction:column"><button class="btn primary" id="cCopy">📋 העתקת הקוד</button><button class="btn" id="cDone">סיימתי, הקוד אצלי</button></div>`;
+  <div class="two" style="margin-top:12px"><button class="btn green" id="cWa">💬 שליחה בוואטסאפ</button><button class="btn primary" id="cCopy">📋 העתקת הקוד</button></div>
+  <button class="btn" id="cShare" style="width:100%;margin-top:6px">📤 שליחה בדרך אחרת (מייל / SMS)</button>
+  <button class="btn" id="cDone" style="width:100%;margin-top:6px">סיימתי, הקוד אצלי</button>`;
 
 export const ownerSheet = ({list, legacy}) => `<h3>🏛️ ניהול עסקים</h3>
   <div class="hint">כאן יוצרים עסקים ומייצרים קודי הצטרפות. את הדיווחים של העסקים אתה לא רואה – כדי לנהל עסק, הוסף את עצמך כאדמין שלו והצטרף עם הקוד.</div>
