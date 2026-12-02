@@ -119,3 +119,14 @@ test('presence: a clock-out entered ahead of time keeps the member present until
   const before = new Date(now); before.setHours(7, 0);
   assert.deepEqual([presenceOf(u, before).present, presenceOf(u, before).lastOut], [false, null]);
 });
+
+// ---- join invitation message (owner sends the join code to a new employee) ----
+test('joinMessage: includes the business name, the code, and the app link', async () => {
+  globalThis.location = { origin: 'https://meirgetz.github.io', pathname: '/hours/index.html', search: '', hash: '' };
+  const { joinMessage, appUrl } = await import('../../js/entities/joinCode.js');
+  assert.equal(appUrl(), 'https://meirgetz.github.io/hours/');     // query/hash/index.html stripped
+  const msg = joinMessage('מוסך כהן', 'K7PM-3QRX-9TLD');
+  assert.ok(msg.includes('מוסך כהן'), 'business name');
+  assert.ok(msg.includes('K7PM-3QRX-9TLD'), 'code');
+  assert.ok(msg.includes('https://meirgetz.github.io/hours/'), 'app link');
+});
