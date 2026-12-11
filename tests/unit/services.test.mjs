@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { monthStats, usedDays } from '../../js/services/statsService.js';
-import { payBreakdown, sickPositions, sickFactor } from '../../js/services/payrollService.js';
+import { payBreakdown, sickPositions, sickFactor, globalBreakdown, stdMinInRange } from '../../js/services/payrollService.js';
 import { csvSafe, excelCsv } from '../../js/services/csvService.js';
 import { nsCsv, nsEmp, allOptions } from '../../js/services/netsuiteService.js';
 import { monthText, parseMessage, fullBackupText } from '../../js/services/messageService.js';
@@ -148,4 +148,47 @@ test('excelCsv shows a partial absence as its time range, not "מלא"', async (
   assert.ok(line.includes('15:00\u201317:30'), 'range in the "part of day" column');
   assert.ok(!line.includes('מלא'), 'not labelled a full day');
   assert.ok(line.includes('2:30'), 'absence hours shown');
+});
+
+// ---- global monthly-salary calculator ----
+const DAY9 = {s: [{i: '08:00', o: '17:00'}], a: null, n: ''};   // exactly a 9h standard day
+test('stdMinInRange: sums Sun–Thu standards across the range (adapts to the month)', () => {
+  assert.equal(stdMinInRange(S, '2026-11-22', '2026-11-26'), 9 * 60 * 4 + 8.5 * 60);   // Sun–Wed 9h + Thu 8.5h
+  assert.equal(stdMinInRange(S, '2026-11-27', '2026-11-28'), 0);                        // Fri+Sat: no standard
+});
+
+test('global: a month all exactly at standard adds nothing beyond the salary', () => {
+  const m = {'2026-11': {days: {'2026-11-22': DAY9, '2026-11-23': DAY9, '2026-11-24': DAY9, '2026-11-25': DAY9}}};
+  const b = globalBreakdown(m, S, '2026-11-01', '2026-11-30', 'law');
+  assert.deepEqual([b.ot125, b.ot150, b.weekend, b.short, b.sickDeduct], [0, 0, 0, 0, 0]);
+});
+
+test('global: overtime on one day and a shortfall on another are not netted', () => {
+  const m = {'2026-11': {days: {
+    '2026-11-22': {s: [{i: '08:00', o: '19:00'}], a: null},   // 11h -> 2h overtime
+    '2026-11-23': {s: [{i: '08:00', o: '14:00'}], a: null}    // 6h  -> 3h shortfall
+  }}};
+  const b = globalBreakdown(m, S, '2026-11-01', '2026-11-30', 'law');
+  assert.equal(b.ot125, 120);   // first 2h over standard
+  assert.equal(b.ot150, 0);
+  assert.equal(b.short, 180);   // the shortfall stands on its own, not cancelled by the overtime
+});
+
+test('global: full vacation/course days change nothing; weekend work is 150%', () => {
+  const m = {'2026-11': {days: {
+    '2026-11-22': {s: [], a: {t: 'vac', p: 1}},
+    '2026-11-23': {s: [], a: {t: 'course', p: 1}},
+    '2026-11-27': {s: [{i: '09:00', o: '13:00'}], a: null}    // Friday, 4h
+  }}};
+  const b = globalBreakdown(m, S, '2026-11-01', '2026-11-30', 'law');
+  assert.equal(b.short, 0); assert.equal(b.sickDeduct, 0);
+  assert.equal(b.weekend, 240);
+});
+
+test('global sick deduction: law deducts the unpaid part; full mode deducts nothing; partial is proportional', () => {
+  const full = {'2026-11': {days: {'2026-11-22': {s: [], a: {t: 'sick', p: 1}}}}};        // full sick day, day 1 of streak
+  assert.equal(globalBreakdown(full, S, '2026-11-01', '2026-11-30', 'law').sickDeduct, 540);  // day 1 unpaid -> full standard deducted
+  assert.equal(globalBreakdown(full, S, '2026-11-01', '2026-11-30', 'full').sickDeduct, 0);   // paid in full -> no deduction
+  const partial = {'2026-11': {days: {'2026-11-22': {s: [{i: '08:00', o: '14:30'}], a: {t: 'sick', p: 1, from: '14:30', to: '17:00'}}}}};  // worked + 2.5h sick, day 1
+  assert.equal(globalBreakdown(partial, S, '2026-11-01', '2026-11-30', 'law').sickDeduct, 150);  // only the 2.5h sick, day 1 unpaid
 });
