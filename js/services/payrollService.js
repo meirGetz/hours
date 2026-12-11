@@ -39,3 +39,31 @@ export function payBreakdown(months, settings, from, to, sickMode){
   });
   return r;
 }
+
+/** Total standard minutes for every workday (Sun–Thu) in the range, regardless of what was reported */
+export function stdMinInRange(settings, from, to){
+  let m = 0; const d = parseDK(from), end = parseDK(to);
+  while(d <= end){ if(d.getDay() < 5) m += stdFor(dateKey(d), settings); d.setDate(d.getDate() + 1); }
+  return m;
+}
+
+/** Global monthly-salary breakdown. Per day, no offset between days.
+ *  Overtime comes from actual work beyond the standard; a shortfall is a deduction;
+ *  absence (sick/vacation/course) counts toward the standard so it isn't a shortfall. */
+export function globalBreakdown(months, settings, from, to, sickMode){
+  const r = {ot125: 0, ot150: 0, weekend: 0, short: 0, sickDeduct: 0, baseStd: stdMinInRange(settings, from, to)};
+  const pos = sickMode === 'law' ? sickPositions(months) : null;
+  eachDay(months, (dk, d) => {
+    if(dk < from || dk > to) return;
+    const w = workMin(d, dk), ab = absMin(d, dk, settings);
+    if(!w && !ab) return;
+    const sickMin = isNoteType(d.a) ? ab : 0;
+    if(sickMin && pos) r.sickDeduct += sickMin * (1 - sickFactor(pos[dk]));   // the unpaid part of the marked sick hours
+    if(parseDK(dk).getDay() >= 5){ r.weekend += w; return; }                  // Fri/Sat: all work at 150%, no standard
+    const std = stdFor(dk, settings), otWork = Math.max(0, w - std);
+    r.ot125 += Math.min(otWork, 120);
+    r.ot150 += Math.max(0, otWork - 120);
+    r.short += Math.max(0, std - (w + ab));                                   // worked less than standard -> deducted
+  });
+  return r;
+}
